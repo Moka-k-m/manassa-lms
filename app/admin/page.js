@@ -1,0 +1,167 @@
+import Link from 'next/link';
+import { requireUser } from '@/lib/auth';
+import { adminOverview } from '@/lib/data';
+import { setTeacherApprovalAction, setUserStatusAction, resolveReportAction } from '../actions';
+import { Alert, Pill, Stat, SectionHead, fmtDate, relTime } from '../ui';
+
+const ROLE_LABEL = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
+
+export default async function AdminPage({ searchParams }) {
+  const user = await requireUser();
+  const query = await searchParams;
+
+  if (user.role !== 'admin') {
+    return (
+      <div className="container" style={{ paddingTop: 34 }}>
+        <div className="card pad stack">
+          <h1 style={{ fontSize: 20 }}>لوحة الإدارة</h1>
+          <p className="small muted">الصفحة دي للإدارة بس.</p>
+          <Link href="/dashboard" className="btn btn-gold">رجوع</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { pendingTeachers, users, reports, counts } = await adminOverview();
+
+  return (
+    <>
+      <header className="topbar">
+        <div>
+          <h1>لوحة الإدارة</h1>
+          <div className="sub">اعتماد المعلمين، إيقاف الحسابات، والبلاغات</div>
+        </div>
+        <Pill tone="gold">إدارة</Pill>
+      </header>
+
+      <div className="container stack lg">
+        {query?.error ? <Alert kind="err">{query.error}</Alert> : null}
+        {query?.ok ? <Alert kind="ok">{query.ok}</Alert> : null}
+
+        <section className="grid grid-4">
+          <Stat label="معلمين مستنيين اعتماد" value={counts?.pending_teachers ?? 0} sub="محتاجين قرارك" />
+          <Stat label="حسابات موقوفة" value={counts?.suspended ?? 0} sub="مش بتقدر تدخل" />
+          <Stat label="بلاغات مفتوحة" value={counts?.open_reports ?? 0} sub="مستنية مراجعة" />
+          <Stat label="طلاب" value={counts?.students ?? 0} sub="حسابات مسجلة" />
+        </section>
+
+        <section>
+          <SectionHead title="اعتماد المعلمين" />
+          <div className="card" style={{ marginTop: 10 }}>
+            {pendingTeachers.length === 0 ? (
+              <div className="pad muted small">مفيش معلمين مستنيين اعتماد.</div>
+            ) : (
+              pendingTeachers.map((teacher) => (
+                <div key={teacher.id} className="unit-row">
+                  <div>
+                    <div className="bold small">{teacher.name}</div>
+                    <div className="meta">
+                      <span dir="ltr">{teacher.email}</span>
+                      <span className="dot" />
+                      <span>سجّل {relTime(teacher.created_at)}</span>
+                    </div>
+                  </div>
+                  <form action={setTeacherApprovalAction} className="row">
+                    <input type="hidden" name="userId" value={teacher.id} />
+                    <input type="hidden" name="approve" value="1" />
+                    <button className="btn btn-gold btn-sm" type="submit">اعتماد</button>
+                  </form>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section>
+          <SectionHead title="البلاغات" action={<span className="small muted">{reports.length} مفتوح</span>} />
+          <div className="card" style={{ marginTop: 10 }}>
+            {reports.length === 0 ? (
+              <div className="pad muted small">مفيش بلاغات مفتوحة.</div>
+            ) : (
+              reports.map((report) => (
+                <div key={report.id} className="unit-row" style={{ alignItems: 'flex-start' }}>
+                  <div className="stack" style={{ gap: 3 }}>
+                    <div className="bold small">{report.reason}</div>
+                    <div className="meta">
+                      <span>{report.subject_label || report.subject_type}</span>
+                      <span className="dot" />
+                      <span>{report.reporter_name || 'مستخدم'}</span>
+                      <span className="dot" />
+                      <span>{relTime(report.created_at)}</span>
+                    </div>
+                    {report.details ? <div className="tiny muted">{report.details}</div> : null}
+                  </div>
+                  <div className="row">
+                    <form action={resolveReportAction}>
+                      <input type="hidden" name="reportId" value={report.id} />
+                      <input type="hidden" name="decision" value="resolved" />
+                      <button className="btn btn-gold btn-sm" type="submit">إغلاق</button>
+                    </form>
+                    <form action={resolveReportAction}>
+                      <input type="hidden" name="reportId" value={report.id} />
+                      <input type="hidden" name="decision" value="dismissed" />
+                      <button className="btn btn-ghost btn-sm" type="submit">تجاهل</button>
+                    </form>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section>
+          <SectionHead title="الحسابات" action={<span className="small muted">{users.length} حساب</span>} />
+          <div className="card" style={{ marginTop: 10, overflowX: 'auto' }}>
+            <table className="simple">
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>البريد</th>
+                  <th>الدور</th>
+                  <th>الحالة</th>
+                  <th>اعتماد</th>
+                  <th>تاريخ الإنشاء</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((row) => (
+                  <tr key={row.id}>
+                    <td className="bold">
+                      {row.name}
+                      {row.is_demo ? <span className="pill pill-gray" style={{ marginInlineStart: 6 }}>تجريبي</span> : null}
+                    </td>
+                    <td dir="ltr" className="muted">{row.email}</td>
+                    <td>{ROLE_LABEL[row.role] || row.role}</td>
+                    <td>
+                      <Pill tone={row.status === 'suspended' ? 'red' : 'green'}>
+                        {row.status === 'suspended' ? 'موقوف' : 'نشط'}
+                      </Pill>
+                    </td>
+                    <td>
+                      {row.role === 'teacher' ? (
+                        <Pill tone={row.approved ? 'green' : 'amber'}>{row.approved ? 'معتمد' : 'مستني'}</Pill>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td className="muted">{fmtDate(row.created_at)}</td>
+                    <td>
+                      <form action={setUserStatusAction}>
+                        <input type="hidden" name="userId" value={row.id} />
+                        <input type="hidden" name="status" value={row.status === 'suspended' ? 'active' : 'suspended'} />
+                        <button className="btn btn-ghost btn-sm" type="submit">
+                          {row.status === 'suspended' ? 'تفعيل' : 'إيقاف'}
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
