@@ -184,6 +184,7 @@ async function gradeAnswers({ unitId, kind, answers }) {
         rubric: question.rubric || '',
         text: String(given.text || '').trim(),
         max: Number(question.points),
+        ai: Boolean(question.answer_key),
         score: null,
         feedback: '',
       });
@@ -195,7 +196,10 @@ async function gradeAnswers({ unitId, kind, answers }) {
 
   if (essayMax > 0) {
     const answered = essayDetail.filter((d) => d.text.length > 0);
-    if (answered.length === essayDetail.length && aiConfigured()) {
+    const manual = essayDetail.filter((d) => !d.ai);
+    if (manual.length > 0) {
+      aiNote = 'في أسئلة المعلم بيصححها بنفسه';
+    } else if (answered.length === essayDetail.length && aiConfigured()) {
       let total = 0;
       let allOk = true;
       for (const item of essayDetail) {
@@ -586,6 +590,12 @@ export async function createQuestionAction(formData) {
     }
   }
 
+  const aiGrade = qtype === 'essay' && String(formData.get('aiGrade') || '') !== '';
+  const answerKey = qtype === 'essay' ? String(formData.get('answerKey') || '').trim() : '';
+  if (aiGrade && answerKey.length < 3) {
+    back(`/teacher/courses/${row.course_id}`, 'اكتب مفتاح الإجابة عشان الـAI يقدر يصحح', 'err');
+  }
+
   const position = await one(
     'select coalesce(max(position), 0) + 1 as next from questions where unit_id = $1 and kind = $2',
     [unitId, kind]
@@ -601,8 +611,8 @@ export async function createQuestionAction(formData) {
       prompt,
       options ? JSON.stringify(options) : null,
       qtype === 'mcq' ? correctIndex : null,
-      qtype === 'essay' ? String(formData.get('answerKey') || '') : null,
-      qtype === 'essay' ? String(formData.get('rubric') || '') : null,
+      qtype === 'essay' ? answerKey || null : null,
+      qtype === 'essay' && aiGrade ? String(formData.get('rubric') || '') : null,
       points,
       position.next,
     ]

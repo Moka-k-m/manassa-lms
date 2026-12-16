@@ -9,6 +9,7 @@ import {
 } from '../../../actions';
 import { q } from '@/lib/db';
 import { MAX_IMAGE_BYTES, humanSize, videoEmbed } from '@/lib/media';
+import AiGradeField from '../../../AiGradeField';
 import { Pill, Alert, fmtDateTime, relTime, SectionHead } from '../../../ui';
 
 export default async function TeacherCoursePage({ params, searchParams }) {
@@ -182,14 +183,7 @@ export default async function TeacherCoursePage({ params, searchParams }) {
                         <label className="label">رقم الاختيار الصحيح (0 للأول)</label>
                         <input className="input" name="correct" type="number" min="0" max="3" defaultValue="0" />
                       </div>
-                      <div className="field">
-                        <label className="label">مفتاح إجابة السؤال المقالي (للتصحيح الآلي)</label>
-                        <textarea name="answerKey" />
-                      </div>
-                      <div className="field">
-                        <label className="label">معايير الدرجة (rubric) — اختياري</label>
-                        <textarea name="rubric" placeholder="مثال: 2 درجة للتعريف الصحيح، 1 للمثال، 1 للتوضيح" />
-                      </div>
+                      <AiGradeField />
                       <button className="btn btn-gold btn-sm" type="submit">إضافة السؤال</button>
                     </form>
                   </details>

@@ -4,6 +4,8 @@ import { teacherStats } from '@/lib/data';
 import { decideEnrollmentAction, createCourseAction } from '../actions';
 import { Pill, Stat, SectionHead, Alert, fmtDate, relTime } from '../ui';
 
+const KIND_LABEL = { quiz: 'كويز', assignment: 'واجب', exam: 'اختبار شامل' };
+
 export default async function TeacherDashboard({ searchParams }) {
   const user = await requireUser();
   const query = await searchParams;
@@ -20,7 +22,7 @@ export default async function TeacherDashboard({ searchParams }) {
     );
   }
 
-  const { requests, awaiting, courses } = await teacherStats(user.id);
+  const { requests, awaiting, aiGraded, courses } = await teacherStats(user.id);
   const totalStudents = courses.reduce((sum, c) => sum + c.students_count, 0);
   const avgGrade = courses.length
     ? Math.round(courses.reduce((sum, c) => sum + (c.avg_grade || 0), 0) / courses.length)
@@ -104,6 +106,38 @@ export default async function TeacherDashboard({ searchParams }) {
                     </div>
                   </div>
                   <Link href={`/teacher/submissions/${item.id}`} className="btn btn-dark btn-sm">صحح</Link>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section>
+          <SectionHead
+            title="متصحح آلي — راجع الدرجات"
+            action={<span className="small muted">{aiGraded.length} تسليم</span>}
+          />
+          <div className="card" style={{ marginTop: 10 }}>
+            {aiGraded.length === 0 ? (
+              <div className="pad muted small">مفيش تسليمات اتصححت آلي لسه.</div>
+            ) : (
+              aiGraded.map((item) => (
+                <div key={item.id} className="unit-row">
+                  <div>
+                    <div className="bold small">
+                      {item.student_name} · {item.unit_title}
+                    </div>
+                    <div className="meta">
+                      <span>{item.course_title}</span>
+                      <span className="dot" />
+                      <span>{KIND_LABEL[item.kind] || item.kind}</span>
+                      <span className="dot" />
+                      <span>
+                        {Number(item.total_score || 0)} / {Number(item.max_score || 0)}
+                      </span>
+                    </div>
+                  </div>
+                  <Link href={`/teacher/submissions/${item.id}`} className="btn btn-ghost btn-sm">راجع</Link>
                 </div>
               ))
             )}
