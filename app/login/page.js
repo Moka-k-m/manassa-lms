@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }) {
       <div className="card pad stack">
         <div>
           <h1 style={{ fontSize: 22 }}>تسجيل الدخول</h1>
-          <p className="muted small">ادخل ببريدك وكلمة السر</p>
+          <p className="muted small">بالبريد الإلكتروني وكلمة السر</p>
         </div>
         {params?.error ? <Alert kind="err">{params.error}</Alert> : null}
         <form action={loginAction} className="stack">

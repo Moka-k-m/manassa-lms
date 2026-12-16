@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { currentUser } from '@/lib/auth';
 import { listCourses } from '@/lib/data';
-import { CourseCover, Pill, Progress, coverTone, Empty } from '../ui';
+import { joinByCodeAction } from '../actions';
+import { CourseCover, Pill, Progress, Alert, coverTone, Empty } from '../ui';
 
 const CATEGORIES = ['الكل', 'شهور', 'مراجعات', 'مجمعة'];
 
@@ -25,12 +26,15 @@ export default async function CoursesPage({ searchParams }) {
       <header className="topbar">
         <div>
           <h1>الكورسات</h1>
-          <div className="sub">اختار كورس وابدأ من مكانك</div>
+          <div className="sub">اختار كورس وابدأ من الحصة اللي وقفت عندها</div>
         </div>
         {user ? null : <Link href="/signup" className="btn btn-gold btn-sm">حساب جديد</Link>}
       </header>
 
       <div className="container stack">
+        {params?.error ? <Alert kind="err">{params.error}</Alert> : null}
+        {params?.ok ? <Alert kind="ok">{params.ok}</Alert> : null}
+
         <form className="searchbar" method="get" action="/courses">
           <span className="glass" aria-hidden>⌕</span>
           <input
@@ -43,6 +47,29 @@ export default async function CoursesPage({ searchParams }) {
           />
           {category !== 'الكل' ? <input type="hidden" name="type" value={category} /> : null}
         </form>
+
+        {user?.role === 'student' ? (
+          <form action={joinByCodeAction} className="invite-bar">
+            <div>
+              <div className="bold small">عندك كود دعوة؟</div>
+              <div className="tiny muted">الكود بيشتغل مرة واحدة، وبيفتح لك الكورس على طول.</div>
+            </div>
+            <div className="row invite-bar-fields">
+              <input type="hidden" name="from" value="/courses" />
+              <input
+                className="input code-input"
+                name="code"
+                placeholder="ABCD2345"
+                maxLength={12}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="كود الدعوة"
+                required
+              />
+              <button className="btn btn-gold btn-sm" type="submit">انضم</button>
+            </div>
+          </form>
+        ) : null}
 
         <div className="chips">
           {CATEGORIES.map((item) => (
@@ -61,7 +88,7 @@ export default async function CoursesPage({ searchParams }) {
 
         <div className="row between">
           <h2 className="section-title">كل الكورسات</h2>
-          <span className="small gold bold">{courses.length} كورس</span>
+          <span className="small muted">{courses.length} كورس</span>
         </div>
 
         {courses.length === 0 ? (

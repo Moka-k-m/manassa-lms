@@ -16,7 +16,7 @@ export default async function HomePage() {
       <header className="topbar">
         <div>
           <h1>الرئيسية</h1>
-          <div className="sub">كورسات، حصص، واجبات واختبارات في مكان واحد</div>
+          <div className="sub">حصص وواجبات واختبارات، على ترتيب واحد</div>
         </div>
         {user ? (
           <Link href="/dashboard" className="btn btn-ghost btn-sm">لوحتي</Link>
@@ -32,11 +32,11 @@ export default async function HomePage() {
         <section className="hero">
           <span className="ring" />
           <Pill tone="solid">مجاني بالكامل</Pill>
-          <h2 style={{ marginTop: 12 }}>اتعلم بترتيب: كورس، حصة، واجب، وامتحان في مكان واحد</h2>
+          <h2 style={{ marginTop: 12 }}>من أول حصة لآخر امتحان، في مكان واحد</h2>
           <p>
-            سجّل حساب طالب، اطلب الانضمام لكورس، وبعد موافقة المعلم تفتح لك الحصص
-            والكويزات والواجبات والاختبارات. تصحيح تلقائي للاختيار من متعدد،
-            وتصحيح مقالي بالذكاء الاصطناعي مع مراجعة المعلم.
+            اختار كورس وابعت طلب انضمام. بعد موافقة المعلم تفتح لك الحصص والكويزات
+            والواجبات. الاختيار من متعدد بيتصحح لوحده، والمقالي بيتصحح بمساعدة
+            الذكاء الاصطناعي وبمراجعة المعلم.
           </p>
           <div className="row" style={{ marginTop: 18 }}>
             <Link href="/courses" className="btn btn-gold">استعرض الكورسات</Link>
@@ -93,7 +93,7 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <p className="footer-note">منصة تعليمية عربية، مجانية بالكامل.</p>
+        <p className="footer-note">كل الكورسات على المنصة مجانية.</p>
       </div>
     </>
   );

@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth';
 import { teacherCourse, courseUnits, courseStudents, unitQuestions, unitAssessments } from '@/lib/data';
 import {
   createUnitAction, createQuestionAction, setDeadlineAction, setDeadlineOverrideAction,
-  generateInviteAction, importStudentsAction,
+  generateInviteAction, revokeInviteAction, importStudentsAction,
   uploadBoardImageAction, deleteBoardImageAction, setUnitVideoAction,
 } from '../../../actions';
 import { q } from '@/lib/db';
@@ -26,6 +26,16 @@ export default async function TeacherCoursePage({ params, searchParams }) {
     units.map((u) => q('select id, filename, byte_size from unit_media where unit_id = $1 order by position', [u.id]))
   );
   const assessmentsByUnit = await Promise.all(units.map((u) => unitAssessments(u.id)));
+  const invites = await q(
+    `select id, code, created_at from invite_codes
+     where course_id = $1 and used_at is null and revoked_at is null
+     order by created_at desc`,
+    [course.id]
+  );
+  const usedInvites = await q(
+    'select count(*)::int as n from invite_codes where course_id = $1 and used_at is not null',
+    [course.id]
+  );
 
   return (
     <>
@@ -49,33 +59,44 @@ export default async function TeacherCoursePage({ params, searchParams }) {
 
         <section className="grid grid-2">
           <div className="card pad stack">
-            <h2 className="section-title">كود الدعوة</h2>
-            {course.invite_code ? (
-              <>
-                <div className="notice-bar">
-                  <span className="muted small">الكود</span>
-                  <span className="bold num-ltr" style={{ fontSize: 18, letterSpacing: 2 }}>{course.invite_code}</span>
-                </div>
-                <div className="tiny muted">
-                  الرابط: /join/{course.invite_code} — أي طالب يفتحه ويدخل بحسابه بينضم على طول بدون طلب موافقة.
-                </div>
-              </>
+            <div className="row between">
+              <h2 className="section-title">أكواد الدعوة</h2>
+              <form action={generateInviteAction}>
+                <input type="hidden" name="courseId" value={course.id} />
+                <button className="btn btn-ghost btn-sm" type="submit">كود جديد</button>
+              </form>
+            </div>
+            <p className="tiny muted">
+              كل كود بيشتغل مرة واحدة: أول طالب يدخله بيفتح له الكورس على طول، وبعدها الكود بيتقفل.
+            </p>
+            {invites.length === 0 ? (
+              <p className="small muted">مفيش أكواد مفتوحة. اعمل كود وابعته للطالب.</p>
             ) : (
-              <p className="small muted">مفيش كود دعوة للكورس ده. اعمل واحد لو عايز ضم طلاب بسرعة.</p>
+              <div className="list-plain">
+                {invites.map((invite) => (
+                  <div key={invite.id} className="item-row">
+                    <div>
+                      <div className="bold code-text">{invite.code}</div>
+                      <div className="tiny muted">اتعمل {relTime(invite.created_at)}</div>
+                    </div>
+                    <form action={revokeInviteAction}>
+                      <input type="hidden" name="inviteId" value={invite.id} />
+                      <button className="btn btn-ghost btn-sm" type="submit">إلغاء</button>
+                    </form>
+                  </div>
+                ))}
+              </div>
             )}
-            <form action={generateInviteAction}>
-              <input type="hidden" name="courseId" value={course.id} />
-              <button className="btn btn-ghost btn-sm" type="submit">
-                {course.invite_code ? 'تغيير الكود' : 'إنشاء كود دعوة'}
-              </button>
-            </form>
+            {usedInvites[0]?.n ? (
+              <p className="tiny muted">اتستخدم {usedInvites[0].n} كود قبل كده.</p>
+            ) : null}
           </div>
 
           <div className="card pad stack">
             <h2 className="section-title">ضم طلاب من ملف</h2>
             <p className="tiny muted">
-              الصق إيميلات الطلاب (سطر لكل إيميل أو مفصولة بفاصلة). الطالب لازم يكون مسجل على المنصة
-              بالإيميل ده؛ اللي مش مسجل هيظهر لك في رسالة عشان يقولك يسجل الأول.
+              الصق إيميلات الطلاب، سطر لكل إيميل أو مفصولة بفاصلة. الطالب لازم يكون مسجل على المنصة
+              بنفس الإيميل؛ اللي مش مسجل بيظهر لك في رسالة.
             </p>
             <form action={importStudentsAction} className="stack">
               <input type="hidden" name="courseId" value={course.id} />

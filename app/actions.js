@@ -13,9 +13,8 @@ import {
 } from '@/lib/auth';
 import { gradeEssay, aiConfigured } from '@/lib/ai';
 import { notify, notifyCourse, courseStudentIds, ensureDeadlineReminders } from '@/lib/notify';
-import { effectiveDeadline, isPastDeadline, isReopenedEditable, EDIT_WINDOW_MS as DEADLINE_EDIT_WINDOW } from '@/lib/deadline';
+import { effectiveDeadline, isPastDeadline, isReopenedEditable, EDIT_WINDOW_MS } from '@/lib/deadline';
 
-const EDIT_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 function slugify(text) {
   const base = String(text)
@@ -77,28 +76,24 @@ export async function logoutAction() {
 
 export async function createTeacherAction(formData) {
   const me = await requireUser();
-  if (me.role === 'teacher' && !me.approved) {
-    back('/teacher', 'حساب المعلم لسه مستني اعتماد الإدارة.', 'err');
-  }
-
-  if (me.role !== 'teacher') back('/teacher', 'الإضافة دي للمعلمين بس', 'err');
+  if (me.role !== 'admin') back('/dashboard', 'إضافة المعلمين من لوحة الإدارة بس', 'err');
 
   const name = String(formData.get('name') || '').trim();
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const password = String(formData.get('password') || '');
 
-  if (name.length < 3) back('/teacher', 'اكتب اسم المعلم', 'err');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) back('/teacher', 'البريد الإلكتروني غير صحيح', 'err');
-  if (password.length < 8) back('/teacher', 'كلمة السر لازم 8 حروف على الأقل', 'err');
+  if (name.length < 3) back('/admin', 'اكتب اسم المعلم', 'err');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) back('/admin', 'البريد الإلكتروني غير صحيح', 'err');
+  if (password.length < 8) back('/admin', 'كلمة السر لازم 8 حروف على الأقل', 'err');
 
   const exists = await one('select id from users where email = $1', [email]);
-  if (exists) back('/teacher', 'البريد ده مسجل بالفعل', 'err');
+  if (exists) back('/admin', 'البريد ده مسجل بالفعل', 'err');
 
   await q(
-    `insert into users (name, email, password_hash, role) values ($1, $2, $3, 'teacher')`,
+    `insert into users (name, email, password_hash, role, approved) values ($1, $2, $3, 'teacher', true)`,
     [name, email, hashPassword(password)]
   );
-  back('/teacher', `تم إنشاء حساب المعلم ${name}`);
+  back('/admin', `اتعمل حساب معلم لـ ${name}`);
 }
 
 /* ------------------------------ enrollment ------------------------------ */
@@ -788,45 +783,95 @@ function makeCode() {
 
 export async function generateInviteAction(formData) {
   const me = await requireUser();
+  if (me.role !== 'teacher') back('/dashboard', 'مش مسموح', 'err');
+  if (!me.approved) back('/teacher', 'حسابك مستني اعتماد الإدارة.', 'err');
+
   const courseId = Number(formData.get('courseId'));
-  const course = await one('select * from courses where id = $1 and teacher_id = $2', [courseId, me.id]);
+  const course = await one('select id from courses where id = $1 and teacher_id = $2', [courseId, me.id]);
   if (!course) back('/teacher', 'مش مسموح', 'err');
-  if (!me.approved) back('/teacher', 'حساب المعلم لسه مستني اعتماد الإدارة.', 'err');
 
   let code = makeCode();
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const clash = await one('select id from courses where invite_code = $1', [code]);
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const clash = await one('select 1 from invite_codes where code = $1', [code]);
     if (!clash) break;
     code = makeCode();
   }
 
-  await q('update courses set invite_code = $1 where id = $2', [code, courseId]);
-  back(`/teacher/courses/${courseId}`, `كود الدعوة بقى ${code}`);
+  await q('insert into invite_codes (course_id, code, created_by) values ($1, $2, $3)', [courseId, code, me.id]);
+  back(`/teacher/courses/${courseId}`, `كود جديد جاهز: ${code}`);
+}
+
+export async function revokeInviteAction(formData) {
+  const me = await requireUser();
+  const inviteId = Number(formData.get('inviteId'));
+  const row = await one(
+    `select i.id, i.course_id, c.teacher_id from invite_codes i
+     join courses c on c.id = i.course_id where i.id = $1`,
+    [inviteId]
+  );
+  if (!row || row.teacher_id !== me.id) back('/teacher', 'مش مسموح', 'err');
+
+  const revoked = await one(
+    'update invite_codes set revoked_at = now() where id = $1 and used_at is null returning id',
+    [inviteId]
+  );
+  back(
+    `/teacher/courses/${row.course_id}`,
+    revoked ? 'الكود اتلغى' : 'الكود ده اتستخدم، مش ممكن يتلغي',
+    revoked ? 'ok' : 'err'
+  );
 }
 
 export async function joinByCodeAction(formData) {
   const me = await requireUser();
-  const code = String(formData.get('code') || '').trim().toUpperCase();
-  const course = await one('select id, title, slug from courses where invite_code = $1', [code]);
-  if (!course) back('/courses', 'كود الدعوة غير صحيح', 'err');
-  if (me.role !== 'student') back(`/courses/${course.slug}`, 'حساب المعلم مش بيدخل كورسات كطالب', 'err');
+  const code = String(formData.get('code') || '').trim().toUpperCase().replace(/[\s-]/g, '');
+  const from = String(formData.get('from') || '/courses');
+  const stay = from.startsWith('/') && !from.startsWith('//') ? from : '/courses';
+
+  if (!code) back(stay, 'اكتب كود الدعوة الأول', 'err');
+
+  const row = await one(
+    `select i.id, i.used_at, i.revoked_at, c.id as course_id, c.title, c.slug
+     from invite_codes i join courses c on c.id = i.course_id
+     where i.code = $1`,
+    [code]
+  );
+  if (!row) back(stay, 'الكود غلط. اتأكد منه وجرب تاني.', 'err');
+  if (me.role !== 'student') back(stay, 'كود الدعوة للطلاب بس.', 'err');
+  if (row.revoked_at) back(stay, 'الكود ده اتلغى. اطلب من معلمك كود جديد.', 'err');
+
+  const existing = await one(
+    'select status from enrollments where course_id = $1 and student_id = $2',
+    [row.course_id, me.id]
+  );
+  if (existing?.status === 'approved') back(`/courses/${row.slug}`, 'أنت مشترك في الكورس ده بالفعل');
+
+  if (row.used_at) back(stay, 'الكود ده اتستخدم قبل كده. كل كود بيشتغل لطالب واحد.', 'err');
+
+  const claimed = await one(
+    `update invite_codes set used_by = $2, used_at = now()
+     where id = $1 and used_at is null and revoked_at is null
+     returning id`,
+    [row.id, me.id]
+  );
+  if (!claimed) back(stay, 'الكود ده اتاخد في نفس اللحظة. جرب كود تاني.', 'err');
 
   await q(
     `insert into enrollments (course_id, student_id, status, decided_at)
      values ($1,$2,'approved', now())
      on conflict (course_id, student_id)
      do update set status = 'approved', decided_at = now()`,
-    [course.id, me.id]
+    [row.course_id, me.id]
   );
 
   await notify([me.id], {
     kind: 'enrollment',
-    title: `انضممت لكورس ${course.title} بكود الدعوة`,
-    body: 'المحتوى كله مفتوح لك.',
-    link: `/courses/${course.slug}`,
+    title: `اتفتح لك كورس ${row.title}`,
+    body: 'دخلت بكود دعوة، وكل المحتوى متاح لك.',
+    link: `/courses/${row.slug}`,
   });
 
-  back(`/courses/${course.slug}`, 'تم الانضمام بكود الدعوة');
+  back(`/courses/${row.slug}`, 'أهلاً بيك، الكورس اتفتح لك');
 }
 
 export async function importStudentsAction(formData) {

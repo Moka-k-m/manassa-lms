@@ -40,7 +40,7 @@ export default async function DashboardPage() {
       <header className="topbar">
         <div>
           <h1>لوحتي</h1>
-          <div className="sub">أهلاً {user.name}، ده اللي مستني منك</div>
+          <div className="sub">أهلاً {user.name}</div>
         </div>
         <Link href="/courses" className="btn btn-gold btn-sm">كورس جديد</Link>
       </header>
@@ -57,7 +57,7 @@ export default async function DashboardPage() {
           <SectionHead title="المستني منك" action={<span className="small muted">مرتب بالأقرب</span>} />
           <div className="card" style={{ marginTop: 10 }}>
             {pending.length === 0 ? (
-              <div className="pad muted small">مفيش حاجة مستنية. تمام.</div>
+              <div className="pad muted small">مفيش حاجة مستنية منك دلوقتي.</div>
             ) : (
               pending.map((item, index) => (
                 <div key={`${item.unit_id}-${item.kind}-${index}`} className="unit-row">

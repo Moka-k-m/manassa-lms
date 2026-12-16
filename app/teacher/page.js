@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { teacherStats } from '@/lib/data';
-import { decideEnrollmentAction, createCourseAction, createTeacherAction } from '../actions';
+import { decideEnrollmentAction, createCourseAction } from '../actions';
 import { Pill, Stat, SectionHead, Alert, fmtDate, relTime } from '../ui';
 
 export default async function TeacherDashboard({ searchParams }) {
@@ -13,7 +13,7 @@ export default async function TeacherDashboard({ searchParams }) {
       <div className="container" style={{ paddingTop: 34 }}>
         <div className="card pad stack">
           <h1 style={{ fontSize: 20 }}>لوحة المعلم</h1>
-          <p className="small muted">الحساب ده حساب طالب. حسابات المعلمين بينشئها معلم موجود.</p>
+          <p className="small muted">الحساب ده حساب طالب. حسابات المعلمين بيعملها الأدمن.</p>
           <Link href="/dashboard" className="btn btn-gold">لوحتي</Link>
         </div>
       </div>
@@ -31,7 +31,7 @@ export default async function TeacherDashboard({ searchParams }) {
       <header className="topbar">
         <div>
           <h1>لوحة المعلم</h1>
-          <div className="sub">طلبات الانضمام، التصحيح، والكورسات</div>
+          <div className="sub">الطلبات، التصحيح، والكورسات</div>
         </div>
         <span className="pill pill-gold">معلم</span>
       </header>
@@ -39,8 +39,8 @@ export default async function TeacherDashboard({ searchParams }) {
       <div className="container stack lg">
         {user.is_demo ? (
           <Alert kind="info">
-            ده حساب معلم تجريبي للعرض. كل الكورسات والطلبة اللي بتشوفهم هنا بيانات تجريبية،
-            والحساب ده بيتوقف أو كلمة سره بتتغير قبل ما أي طالب حقيقي يستخدم المنصة.
+            حساب عرض. الكورسات والطلبة اللي تشوفهم هنا بيانات تجريبية،
+            والحساب بيتقفل قبل ما أي طالب حقيقي يستخدم المنصة.
           </Alert>
         ) : null}
         {query?.error ? <Alert kind="err">{query.error}</Alert> : null}
@@ -147,7 +147,7 @@ export default async function TeacherDashboard({ searchParams }) {
           </div>
         </section>
 
-        <section className="grid grid-2">
+        <section>
           <div className="card pad stack">
             <h2 className="section-title">كورس جديد</h2>
             <form action={createCourseAction} className="stack">
@@ -168,28 +168,6 @@ export default async function TeacherDashboard({ searchParams }) {
                 </select>
               </div>
               <button className="btn btn-gold" type="submit">إنشاء الكورس</button>
-            </form>
-          </div>
-
-          <div className="card pad stack">
-            <h2 className="section-title">إضافة معلم</h2>
-            <p className="tiny muted">
-              التسجيل الذاتي للطلاب بس. حساب المعلم بيتعمل من هنا، وبيبقى معلم فوراً.
-            </p>
-            <form action={createTeacherAction} className="stack">
-              <div className="field">
-                <label className="label">اسم المعلم</label>
-                <input className="input" name="name" required />
-              </div>
-              <div className="field">
-                <label className="label">البريد</label>
-                <input className="input" name="email" type="email" dir="ltr" required />
-              </div>
-              <div className="field">
-                <label className="label">كلمة سر مؤقتة (8 حروف على الأقل)</label>
-                <input className="input" name="password" type="text" minLength={8} required />
-              </div>
-              <button className="btn btn-dark" type="submit">إنشاء حساب معلم</button>
             </form>
           </div>
         </section>

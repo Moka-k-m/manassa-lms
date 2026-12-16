@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 export function Pill({ tone = 'gray', children }) {
   const map = {
     gray: 'pill pill-gray',
@@ -40,12 +38,13 @@ export function CourseCover({ title, category, tone, compact }) {
   );
 }
 
-export function Stat({ label, value, hint }) {
+export function Stat({ label, value, hint, sub }) {
+  const note = sub ?? hint;
   return (
     <div className="card stat">
       <span className="muted small">{label}</span>
       <b>{value}</b>
-      {hint ? <span className="tiny muted">{hint}</span> : null}
+      {note ? <span className="tiny muted">{note}</span> : null}
     </div>
   );
 }
@@ -78,13 +77,4 @@ export function RankChip({ rank }) {
   return <span className={`rank-chip ${cls}`}>{rank}</span>;
 }
 
-export function BackLink({ href, children }) {
-  return (
-    <Link href={href} className="row small muted" style={{ gap: 6 }}>
-      <span aria-hidden>›</span>
-      {children}
-    </Link>
-  );
-}
-
-export { fmtDate, fmtDateTime, fmtWeekday, pct, relTime, moneyLabel } from '@/lib/format';
+export { fmtDate, fmtDateTime, fmtWeekday, pct, relTime } from '@/lib/format';

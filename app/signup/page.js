@@ -15,7 +15,7 @@ export default async function SignupPage({ searchParams }) {
         <div>
           <h1 style={{ fontSize: 22 }}>حساب جديد</h1>
           <p className="muted small">
-            التسجيل الذاتي بينشئ حساب طالب. حسابات المعلمين بينشئها معلم موجود.
+            التسجيل هنا للطلاب. حسابات المعلمين بيعملها الأدمن من لوحة الإدارة.
           </p>
         </div>
         {params?.error ? <Alert kind="err">{params.error}</Alert> : null}

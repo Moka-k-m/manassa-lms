@@ -5,7 +5,7 @@ import {
   unitById, enrollmentFor, courseUnits, courseProgress, unitQuestions,
   unitAssessments, submissionFor,
 } from '@/lib/data';
-import { Alert, Pill, Progress, fmtDate, fmtWeekday, pct } from '../../../../ui-lib';
+import { Alert, Pill, Progress, fmtDate, fmtWeekday, pct } from '../../../../ui';
 import { videoEmbed } from '@/lib/media';
 import { q } from '@/lib/db';
 

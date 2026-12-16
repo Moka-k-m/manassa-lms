@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { adminOverview } from '@/lib/data';
-import { setTeacherApprovalAction, setUserStatusAction, resolveReportAction } from '../actions';
+import { createTeacherAction, setTeacherApprovalAction, setUserStatusAction, resolveReportAction } from '../actions';
 import { Alert, Pill, Stat, SectionHead, fmtDate, relTime } from '../ui';
 
 const ROLE_LABEL = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
@@ -29,7 +29,7 @@ export default async function AdminPage({ searchParams }) {
       <header className="topbar">
         <div>
           <h1>لوحة الإدارة</h1>
-          <div className="sub">اعتماد المعلمين، إيقاف الحسابات، والبلاغات</div>
+          <div className="sub">المعلمين، الحسابات، والبلاغات</div>
         </div>
         <Pill tone="gold">إدارة</Pill>
       </header>
@@ -43,6 +43,34 @@ export default async function AdminPage({ searchParams }) {
           <Stat label="حسابات موقوفة" value={counts?.suspended ?? 0} sub="مش بتقدر تدخل" />
           <Stat label="بلاغات مفتوحة" value={counts?.open_reports ?? 0} sub="مستنية مراجعة" />
           <Stat label="طلاب" value={counts?.students ?? 0} sub="حسابات مسجلة" />
+        </section>
+
+        <section>
+          <SectionHead title="إضافة معلم" />
+          <div className="card pad stack" style={{ marginTop: 10 }}>
+            <p className="tiny muted">
+              الحساب بيتعمل معتمد على طول. ابعت للمعلم بريده وكلمة السر المؤقتة، ويغيّرها بعد أول دخول.
+            </p>
+            <form action={createTeacherAction} className="stack">
+              <div className="grid grid-3">
+                <div className="field">
+                  <label className="label">اسم المعلم</label>
+                  <input className="input" name="name" required />
+                </div>
+                <div className="field">
+                  <label className="label">البريد</label>
+                  <input className="input" name="email" type="email" dir="ltr" required />
+                </div>
+                <div className="field">
+                  <label className="label">كلمة سر مؤقتة (8 حروف على الأقل)</label>
+                  <input className="input" name="password" type="text" minLength={8} required />
+                </div>
+              </div>
+              <div className="row">
+                <button className="btn btn-gold" type="submit">إنشاء حساب معلم</button>
+              </div>
+            </form>
+          </div>
         </section>
 
         <section>

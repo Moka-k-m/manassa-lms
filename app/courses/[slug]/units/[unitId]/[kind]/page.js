@@ -8,7 +8,7 @@ import {
 import { submitAssessmentAction } from '../../../../../actions';
 import DraftForm from '../../../../../DraftForm';
 import { effectiveDeadline, isPastDeadline, isReopenedEditable, EDIT_WINDOW_MS as EDIT_WINDOW } from '@/lib/deadline';
-import { Alert, Pill, fmtDateTime, pct } from '../../../../../ui-lib';
+import { Alert, Pill, fmtDateTime, pct } from '../../../../../ui';
 
 const KINDS = {
   quiz: { title: 'كويز الحصة', minutes: 10 },
