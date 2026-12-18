@@ -100,16 +100,18 @@ export default async function UnitPage({ params, searchParams }) {
       href: unit.video_url || null,
     },
     {
-      key: 'handout', title: 'ملزمة PDF', icon: '▤',
+      key: 'handout', title: 'ملزمة الحصة', icon: '▤',
       meta: unit.handout_note || 'ملزمة الحصة',
       state: unit.handout_url ? { tone: 'gray', label: 'تحميل' } : { tone: 'gray', label: 'لسه' },
       href: unit.handout_url || null,
     },
     {
       key: 'board', title: 'سبورة الشرح', icon: '▣',
-      meta: boardImages.length ? `${boardImages.length} صور وتنزيل` : 'لسه مرفوعة',
-      state: boardImages.length ? { tone: 'green', label: 'متاح' } : { tone: 'gray', label: 'لسه' },
-      href: null,
+      meta: boardImages.length
+        ? `${boardImages.length} صورة${unit.board_note ? ' + شرح مكتوب' : ''}`
+        : unit.board_note ? 'شرح مكتوب' : 'لسه مرفوعة',
+      state: boardImages.length || unit.board_note ? { tone: 'green', label: 'متاح' } : { tone: 'gray', label: 'لسه' },
+      href: boardImages.length || unit.board_note ? '#board' : null,
     },
   ];
 
@@ -166,7 +168,7 @@ export default async function UnitPage({ params, searchParams }) {
         ) : null}
 
         {boardImages.length ? (
-          <section className="card">
+          <section className="card" id="board">
             <div className="pad row between">
               <h2 className="section-title">سبورة الشرح</h2>
               <span className="small muted">{boardImages.length} صورة</span>
@@ -205,7 +207,11 @@ export default async function UnitPage({ params, searchParams }) {
                 <div className="row">
                   <Pill tone={item.state.tone}>{item.state.label}</Pill>
                   {item.href ? (
-                    <a href={item.href} target="_blank" rel="noreferrer" className="gold small">فتح ›</a>
+                    item.href.startsWith('#') ? (
+                      <a href={item.href} className="gold small">شوف ›</a>
+                    ) : (
+                      <a href={item.href} target="_blank" rel="noreferrer" className="gold small">فتح ›</a>
+                    )
                   ) : null}
                 </div>
               </div>
@@ -221,7 +227,7 @@ export default async function UnitPage({ params, searchParams }) {
         ) : null}
 
         {unit.board_note ? (
-          <section className="card pad stack">
+          <section className="card pad stack" id={boardImages.length ? undefined : 'board'}>
             <h2 className="section-title">سبورة الشرح</h2>
             <p className="small" style={{ lineHeight: 1.9, whiteSpace: 'pre-wrap' }}>{unit.board_note}</p>
           </section>
@@ -270,7 +276,12 @@ export default async function UnitPage({ params, searchParams }) {
         </section>
 
         <div className="row between">
-          <Link href={`/courses/${slug}`} className="btn btn-ghost">الملزمة</Link>
+          <div className="row">
+            <Link href={`/courses/${slug}`} className="btn btn-ghost">الكورس</Link>
+            {unit.handout_url ? (
+              <a href={unit.handout_url} target="_blank" rel="noreferrer" className="btn btn-ghost">الملزمة</a>
+            ) : null}
+          </div>
           <Link href={rows[0].href} className="btn btn-gold" style={{ minWidth: 200 }}>
             {quiz ? 'راجع الكويز' : 'ابدأ الكويز'}
           </Link>

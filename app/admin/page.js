@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { adminOverview } from '@/lib/data';
 import { createTeacherAction, setTeacherApprovalAction, setUserStatusAction, resolveReportAction } from '../actions';
+import { q } from '@/lib/db';
 import { Alert, Pill, Stat, SectionHead, fmtDate, relTime } from '../ui';
 
 const ROLE_LABEL = { student: 'طالب', teacher: 'معلم', admin: 'إدارة' };
@@ -23,6 +24,12 @@ export default async function AdminPage({ searchParams }) {
   }
 
   const { pendingTeachers, users, reports, counts } = await adminOverview();
+  const courses = await q(
+    `select c.id, c.title, c.published, u.name as teacher,
+       (select count(*)::int from units un where un.course_id = c.id) as units,
+       (select count(*)::int from enrollments e where e.course_id = c.id) as students
+     from courses c left join users u on u.id = c.teacher_id order by c.id`
+  );
 
   return (
     <>
@@ -46,10 +53,11 @@ export default async function AdminPage({ searchParams }) {
         </section>
 
         <section>
-          <SectionHead title="إضافة معلم" />
+          <SectionHead title="إضافة حساب" />
           <div className="card pad stack" style={{ marginTop: 10 }}>
             <p className="tiny muted">
               الحساب بيتعمل معتمد على طول. ابعت للمعلم بريده وكلمة السر المؤقتة، ويغيّرها بعد أول دخول.
+              لو اخترت «إدارة» هيبقى الحساب أدمن بكل صلاحيات الإدارة.
             </p>
             <form action={createTeacherAction} className="stack">
               <div className="grid grid-3">
@@ -67,9 +75,43 @@ export default async function AdminPage({ searchParams }) {
                 </div>
               </div>
               <div className="row">
-                <button className="btn btn-gold" type="submit">إنشاء حساب معلم</button>
+                <div className="field" style={{ minWidth: 190 }}>
+                  <label className="label">نوع الحساب</label>
+                  <select className="input" name="role" defaultValue="teacher">
+                    <option value="teacher">معلم</option>
+                    <option value="admin">إدارة (أدمن)</option>
+                  </select>
+                </div>
+                <button className="btn btn-gold" type="submit">إنشاء الحساب</button>
               </div>
             </form>
+          </div>
+        </section>
+
+        <section>
+          <SectionHead title="الكورسات" />
+          <div className="card" style={{ marginTop: 10 }}>
+            {courses.length === 0 ? (
+              <div className="pad muted small">مفيش كورسات لسه.</div>
+            ) : (
+              courses.map((c) => (
+                <div key={c.id} className="unit-row row between">
+                  <div>
+                    <div className="bold small">{c.title}</div>
+                    <div className="meta">
+                      <span>{c.teacher || 'بدون معلم'}</span>
+                      <span className="dot" />
+                      <span>{c.units} حصة</span>
+                      <span className="dot" />
+                      <span>{c.students} طالب</span>
+                      <span className="dot" />
+                      <span>{c.published ? 'منشور' : 'مسودة'}</span>
+                    </div>
+                  </div>
+                  <Link href={`/teacher/courses/${c.id}`} className="btn btn-ghost btn-sm">تعديل / حذف</Link>
+                </div>
+              ))
+            )}
           </div>
         </section>
 

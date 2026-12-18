@@ -86,14 +86,59 @@ export async function createTeacherAction(formData) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) back('/admin', 'البريد الإلكتروني غير صحيح', 'err');
   if (password.length < 8) back('/admin', 'كلمة السر لازم 8 حروف على الأقل', 'err');
 
+  const role = String(formData.get('role') || 'teacher') === 'admin' ? 'admin' : 'teacher';
+
   const exists = await one('select id from users where email = $1', [email]);
   if (exists) back('/admin', 'البريد ده مسجل بالفعل', 'err');
 
   await q(
-    `insert into users (name, email, password_hash, role, approved) values ($1, $2, $3, 'teacher', true)`,
-    [name, email, hashPassword(password)]
+    `insert into users (name, email, password_hash, role, approved) values ($1, $2, $3, $4, true)`,
+    [name, email, hashPassword(password), role]
   );
-  back('/admin', `اتعمل حساب معلم لـ ${name}`);
+  back('/admin', role === 'admin' ? `اتعمل حساب إدارة لـ ${name}` : `اتعمل حساب معلم لـ ${name}`);
+}
+
+export async function updateCourseAction(formData) {
+  const me = await requireUser();
+  const courseId = Number(formData.get('courseId'));
+  const course = await one('select id, teacher_id from courses where id = $1', [courseId]);
+  if (!course) back('/courses', 'الكورس غير موجود', 'err');
+  const allowed = me.role === 'admin' || (me.role === 'teacher' && course.teacher_id === me.id);
+  if (!allowed) back('/courses', 'مش مسموح', 'err');
+
+  const title = String(formData.get('title') || '').trim();
+  const description = String(formData.get('description') || '').trim();
+  const category = ['شهور', 'مراجعات', 'مجمعة'].includes(String(formData.get('category')))
+    ? String(formData.get('category'))
+    : 'شهور';
+  if (title.length < 3) back(`/teacher/courses/${courseId}`, 'اسم الكورس قصير', 'err');
+
+  await q('update courses set title = $1, description = $2, category = $3 where id = $4', [
+    title,
+    description,
+    category,
+    courseId,
+  ]);
+  revalidatePath('/courses');
+  revalidatePath(`/teacher/courses/${courseId}`);
+  back(`/teacher/courses/${courseId}`, 'تم حفظ بيانات الكورس');
+}
+
+export async function deleteCourseAction(formData) {
+  const me = await requireUser();
+  const courseId = Number(formData.get('courseId'));
+  const course = await one('select id, slug, teacher_id from courses where id = $1', [courseId]);
+  if (!course) back('/courses', 'الكورس غير موجود', 'err');
+  const allowed = me.role === 'admin' || (me.role === 'teacher' && course.teacher_id === me.id);
+  if (!allowed) back('/courses', 'مش مسموح', 'err');
+
+  if (String(formData.get('confirm') || '').trim() !== 'حذف') {
+    back(`/teacher/courses/${courseId}`, 'اكتب كلمة «حذف» في خانة التأكيد عشان الكورس يتمسح', 'err');
+  }
+
+  await q('delete from courses where id = $1', [courseId]);
+  revalidatePath('/courses');
+  back(me.role === 'admin' ? '/admin' : '/teacher', 'الكورس اتمسح');
 }
 
 /* ------------------------------ enrollment ------------------------------ */
@@ -527,6 +572,50 @@ export async function createUnitAction(formData) {
   });
 
   back(`/teacher/courses/${courseId}`, 'تمت إضافة الحصة');
+}
+
+export async function updateUnitAction(formData) {
+  const me = await requireUser();
+  if (me.role !== 'teacher' && me.role !== 'admin') back('/dashboard', 'مش مسموح', 'err');
+
+  const unitId = Number(formData.get('unitId'));
+  const unit = await one(
+    `select u.id, u.course_id, c.teacher_id, c.slug from units u join courses c on c.id = u.course_id where u.id = $1`,
+    [unitId]
+  );
+  if (!unit) back('/courses', 'الحصة غير موجودة', 'err');
+  if (me.role !== 'admin' && unit.teacher_id !== me.id) back('/teacher', 'مش مسموح', 'err');
+
+  const title = String(formData.get('title') || '').trim();
+  if (title.length < 3) back(`/teacher/courses/${unit.course_id}`, 'اكتب عنوان الحصة', 'err');
+
+  const handoutUrl = String(formData.get('handoutUrl') || '').trim();
+  const videoUrl = String(formData.get('videoUrl') || '').trim();
+  if (handoutUrl && !/^https?:\/\//i.test(handoutUrl)) {
+    back(`/teacher/courses/${unit.course_id}`, 'رابط الملزمة لازم يبدأ بـ https://', 'err');
+  }
+  if (videoUrl && !/^https?:\/\//i.test(videoUrl)) {
+    back(`/teacher/courses/${unit.course_id}`, 'رابط الفيديو لازم يبدأ بـ https://', 'err');
+  }
+
+  await q(
+    `update units set title = $1, summary = $2, duration_minutes = $3,
+       video_url = $4, handout_url = $5, board_note = $6
+     where id = $7`,
+    [
+      title,
+      String(formData.get('summary') || ''),
+      Number(formData.get('duration') || 45),
+      videoUrl || null,
+      handoutUrl || null,
+      String(formData.get('boardNote') || '') || null,
+      unitId,
+    ]
+  );
+
+  revalidatePath(`/courses/${unit.slug}/units/${unitId}`);
+  revalidatePath(`/teacher/courses/${unit.course_id}`);
+  back(`/teacher/courses/${unit.course_id}`, 'تم حفظ بيانات الحصة');
 }
 
 export async function setDeadlineAction(formData) {

@@ -6,6 +6,7 @@ import {
   createUnitAction, createQuestionAction, setDeadlineAction, setDeadlineOverrideAction,
   generateInviteAction, revokeInviteAction, importStudentsAction,
   uploadBoardImageAction, deleteBoardImageAction, setUnitVideoAction,
+  updateCourseAction, deleteCourseAction, updateUnitAction,
 } from '../../../actions';
 import { q } from '@/lib/db';
 import { MAX_IMAGE_BYTES, humanSize, videoEmbed } from '@/lib/media';
@@ -16,9 +17,10 @@ export default async function TeacherCoursePage({ params, searchParams }) {
   const { id } = await params;
   const query = await searchParams;
   const user = await requireUser();
-  if (user.role !== 'teacher') notFound();
+  if (user.role !== 'teacher' && user.role !== 'admin') notFound();
+  const isAdmin = user.role === 'admin';
 
-  const course = await teacherCourse(Number(id), user.id);
+  const course = await teacherCourse(Number(id), isAdmin ? null : user.id);
   if (!course) notFound();
 
   const [units, students] = await Promise.all([courseUnits(course.id), courseStudents(course.id)]);
@@ -57,6 +59,49 @@ export default async function TeacherCoursePage({ params, searchParams }) {
       <div className="container stack lg">
         {query?.error ? <Alert kind="err">{query.error}</Alert> : null}
         {query?.ok ? <Alert kind="ok">{query.ok}</Alert> : null}
+
+        <section>
+          <SectionHead title="بيانات الكورس" />
+          <div className="card pad stack" style={{ marginTop: 10 }}>
+            <form action={updateCourseAction} className="stack">
+              <input type="hidden" name="courseId" value={course.id} />
+              <div className="field">
+                <label className="label">اسم الكورس</label>
+                <input className="input" name="title" defaultValue={course.title} required minLength={3} />
+              </div>
+              <div className="field">
+                <label className="label">الوصف</label>
+                <textarea className="input" name="description" rows={3} defaultValue={course.description || ''} />
+              </div>
+              <div className="row between">
+                <div className="field" style={{ minWidth: 180 }}>
+                  <label className="label">النوع</label>
+                  <select className="input" name="category" defaultValue={course.category || 'شهور'}>
+                    <option value="شهور">شهور</option>
+                    <option value="مراجعات">مراجعات</option>
+                    <option value="مجمعة">مجمعة</option>
+                  </select>
+                </div>
+                <button className="btn btn-gold" type="submit">حفظ التعديلات</button>
+              </div>
+            </form>
+
+            <details className="stack" style={{ borderTop: '1px solid rgba(255,255,255,.08)', paddingTop: 12 }}>
+              <summary className="small muted" style={{ cursor: 'pointer' }}>حذف الكورس</summary>
+              <form action={deleteCourseAction} className="stack" style={{ marginTop: 10 }}>
+                <input type="hidden" name="courseId" value={course.id} />
+                <p className="tiny muted">
+                  الحذف نهائي: بيمسح {units.length} حصة و{students.length} تسجيل طالب وكل الواجبات والتسليمات اللي جواها.
+                  للتأكيد اكتب كلمة «حذف» في الخانة.
+                </p>
+                <div className="row">
+                  <input className="input" name="confirm" placeholder="حذف" style={{ maxWidth: 160 }} />
+                  <button className="btn btn-ghost" type="submit">احذف الكورس</button>
+                </div>
+              </form>
+            </details>
+          </div>
+        </section>
 
         <section className="grid grid-2">
           <div className="card pad stack">
@@ -131,6 +176,45 @@ export default async function TeacherCoursePage({ params, searchParams }) {
                     </div>
                     <Link href={`/courses/${course.slug}/units/${unit.id}`} className="gold small">معاينة ›</Link>
                   </div>
+
+                  <details>
+                    <summary className="small bold" style={{ cursor: 'pointer' }}>
+                      بيانات الحصة والملزمة والسبورة
+                      {unit.handout_url ? <span className="tiny muted"> · ملزمة مربوطة</span> : <span className="tiny muted"> · مفيش ملزمة</span>}
+                    </summary>
+                    <form action={updateUnitAction} className="stack" style={{ marginTop: 10 }}>
+                      <input type="hidden" name="unitId" value={unit.id} />
+                      <div className="grid grid-2">
+                        <div className="field">
+                          <label className="label">عنوان الحصة</label>
+                          <input className="input" name="title" defaultValue={unit.title} required minLength={3} />
+                        </div>
+                        <div className="field">
+                          <label className="label">المدة بالدقايق</label>
+                          <input className="input" name="duration" type="number" min="5" defaultValue={unit.duration_minutes} />
+                        </div>
+                      </div>
+                      <div className="field">
+                        <label className="label">رابط الملزمة</label>
+                        <input className="input" name="handoutUrl" dir="ltr" defaultValue={unit.handout_url || ''} placeholder="https://..." />
+                      </div>
+                      <div className="field">
+                        <label className="label">رابط فيديو الشرح</label>
+                        <input className="input" name="videoUrl" dir="ltr" defaultValue={unit.video_url || ''} placeholder="https://..." />
+                      </div>
+                      <div className="field">
+                        <label className="label">ملخص الحصة</label>
+                        <textarea name="summary" rows={3} defaultValue={unit.summary || ''} />
+                      </div>
+                      <div className="field">
+                        <label className="label">نص السبورة</label>
+                        <textarea name="boardNote" rows={3} defaultValue={unit.board_note || ''} placeholder="نقاط الشرح اللي تتكتب على السبورة" />
+                      </div>
+                      <div className="row">
+                        <button className="btn btn-gold btn-sm" type="submit">حفظ بيانات الحصة</button>
+                      </div>
+                    </form>
+                  </details>
 
                   <details>
                     <summary className="small bold" style={{ cursor: 'pointer' }}>إضافة سؤال</summary>
