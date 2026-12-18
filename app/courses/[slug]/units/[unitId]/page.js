@@ -7,7 +7,7 @@ import {
 } from '@/lib/data';
 import { Alert, Pill, Progress, fmtDate, fmtWeekday, pct } from '../../../../ui';
 import { videoEmbed } from '@/lib/media';
-import { q } from '@/lib/db';
+import { q, one } from '@/lib/db';
 
 function stateFor(submission, locked, dueAt) {
   if (locked) return { tone: 'gray', label: 'مقفول', note: 'بعد الكويز والواجب' };
@@ -34,9 +34,14 @@ export default async function UnitPage({ params, searchParams }) {
   const unit = await unitById(Number(unitId));
   if (!unit || unit.course_slug !== slug) notFound();
 
+  const isOwnerTeacher = user.role === 'teacher' && unit.teacher_id === user.id;
+  const isAdmin = user.role === 'admin';
+  if (!unit.course_published && !isOwnerTeacher && !isAdmin) notFound();
+  if (!unit.published && !isOwnerTeacher && !isAdmin) notFound();
+
   const enrollment = await enrollmentFor(unit.course_id, user.id);
   const approved = enrollment?.status === 'approved';
-  if (!approved && user.role !== 'teacher') {
+  if (!approved && !isOwnerTeacher && !isAdmin) {
     return (
       <div className="container" style={{ paddingTop: 34 }}>
         <div className="card pad stack">

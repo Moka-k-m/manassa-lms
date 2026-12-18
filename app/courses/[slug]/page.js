@@ -22,6 +22,8 @@ export default async function CoursePage({ params, searchParams }) {
   const user = await currentUser();
   const course = await courseBySlug(slug);
   if (!course) notFound();
+  const canManage = Boolean(user) && (user.role === 'admin' || (user.role === 'teacher' && course.teacher_id === user.id));
+  if (!course.published && !canManage) notFound();
 
   const enrollment = await enrollmentFor(course.id, user?.id || null);
   const approved = enrollment?.status === 'approved';

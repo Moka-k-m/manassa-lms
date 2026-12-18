@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { q, one, tx } from '@/lib/db';
 import {
@@ -54,16 +55,53 @@ export async function signupAction(formData) {
   redirect('/dashboard');
 }
 
+async function clientIp() {
+  try {
+    const store = await headers();
+    return (store.get('x-forwarded-for') || '').split(',')[0].trim() || store.get('x-real-ip') || 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+async function tooManyAttempts(key) {
+  const row = await one('select count, window_start from login_throttle where key = $1', [key]);
+  if (!row) return false;
+  const age = Date.now() - new Date(row.window_start).getTime();
+  if (age > 15 * 60 * 1000) return false;
+  return row.count >= 10;
+}
+
+async function recordFailedAttempt(key) {
+  await q(
+    `insert into login_throttle (key, count, window_start) values ($1, 1, now())
+     on conflict (key) do update set
+       count = case when now() - login_throttle.window_start > interval '15 minutes' then 1 else login_throttle.count + 1 end,
+       window_start = case when now() - login_throttle.window_start > interval '15 minutes' then now() else login_throttle.window_start end`,
+    [key]
+  );
+}
+
 export async function loginAction(formData) {
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const password = String(formData.get('password') || '');
+  const ip = await clientIp();
+  const ipKey = `ip:${ip}`;
+  const emailKey = `email:${email}`;
+  if (await tooManyAttempts(ipKey) || await tooManyAttempts(emailKey)) {
+    back('/login', 'محاولات دخول كتير من نفس المكان. استنى ربع ساعة وجرب تاني.', 'err');
+  }
+
   const user = await one('select * from users where email = $1', [email]);
   if (!user || !verifyPassword(password, user.password_hash)) {
+    await recordFailedAttempt(ipKey);
+    await recordFailedAttempt(emailKey);
     back('/login', 'البريد أو كلمة السر غلط', 'err');
   }
   if (user.status === 'suspended') {
     back('/login', 'الحساب ده موقوف. كلم إدارة المنصة.', 'err');
   }
+  await q('delete from login_throttle where key = any($1)', [[ipKey, emailKey]]);
   await setSession(user.id);
   if (user.role === 'admin') redirect('/admin');
   redirect(user.role === 'teacher' ? '/teacher' : '/dashboard');
@@ -307,6 +345,21 @@ export async function submitAssessmentAction(formData) {
   );
   if (enrollment?.status !== 'approved') {
     back(`/courses/${unit.slug}`, 'لازم تكون مشترك ومقبول عشان تسلّم', 'err');
+  }
+
+  // الاختبار الشامل مقفول لحد ما الكويز يتصحح والواجب يتسلم — التحقق هنا مش في الواجهة بس
+  if (kind === 'exam') {
+    const quiz = await one(
+      `select status from submissions where unit_id = $1 and kind = 'quiz' and student_id = $2`,
+      [unitId, me.id]
+    );
+    const assignment = await one(
+      `select id from submissions where unit_id = $1 and kind = 'assignment' and student_id = $2`,
+      [unitId, me.id]
+    );
+    if (!quiz || quiz.status !== 'graded' || !assignment) {
+      back(`/courses/${unit.slug}/units/${unitId}`, 'الاختبار الشامل بيفتح بعد ما الكويز يتصحح والواجب يتسلم', 'err');
+    }
   }
 
   const deadline = await effectiveDeadline(unitId, kind, me.id);
@@ -777,7 +830,8 @@ export async function createReportAction(formData) {
     [me.id, subjectType, subjectId, subjectLabel, reason, details]
   );
 
-  const backTo = String(formData.get('backTo') || '/courses');
+  const rawBack = String(formData.get('backTo') || '/courses');
+  const backTo = rawBack.startsWith('/') && !rawBack.startsWith('//') ? rawBack : '/courses';
   back(backTo, 'تم إرسال البلاغ للإدارة');
 }
 
