@@ -72,6 +72,24 @@ export default async function AssessmentPage({ params, searchParams }) {
       Number((answers[String(question.id)] || {}).choice) === Number(question.correct_index)
   ).length;
 
+  if (kind === 'exam' && !submission) {
+    const quizSub = await submissionFor(unit.id, 'quiz', user.id);
+    const assignmentSub = await submissionFor(unit.id, 'assignment', user.id);
+    if (!quizSub || quizSub.status !== 'graded' || !assignmentSub) {
+      return (
+        <div className="container" style={{ paddingTop: 34 }}>
+          <div className="card pad stack">
+            <h1 style={{ fontSize: 20 }}>الاختبار الشامل مقفول</h1>
+            <p className="small muted">الاختبار بيفتح بعد ما الكويز يتصحح والواجب يتسلم.</p>
+            <Link href={`/courses/${unit.course_slug}/units/${unit.id}`} className="btn btn-gold">
+              ارجع للحصة
+            </Link>
+          </div>
+        </div>
+      );
+    }
+  }
+
   if (mine.length === 0) {
     return (
       <div className="container" style={{ paddingTop: 34 }}>
