@@ -28,7 +28,7 @@ export default async function CoursesPage({ searchParams }) {
           <h1>الكورسات</h1>
           <div className="sub">اختار كورس وابدأ من الحصة اللي وقفت عندها</div>
         </div>
-        {user ? null : <Link href="/signup" className="btn btn-gold btn-sm">حساب جديد</Link>}
+        {user ? null : <span className="small muted">دخول أو حساب جديد من القائمة</span>}
       </header>
 
       <div className="container stack">
@@ -102,11 +102,11 @@ export default async function CoursesPage({ searchParams }) {
                   <CourseCover title={course.title} category={course.category} tone={coverTone(course.slug)} />
                   <div className="course-body">
                     <div className="row between">
-                      <span className="course-title">{course.title}</span>
+                      <span className="small muted">{course.category}</span>
                       <Pill tone={status.tone}>{status.label}</Pill>
                     </div>
                     <div className="meta">
-                      <span>أ. {course.teacher_name}</span>
+                      <span>{course.teacher_name}</span>
                     </div>
                     {course.my_status === 'approved' ? (
                       <div className="stack" style={{ gap: 5 }}>

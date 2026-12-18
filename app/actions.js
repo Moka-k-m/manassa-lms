@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
+import crypto from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { q, one, tx } from '@/lib/db';
 import {
@@ -605,8 +606,8 @@ export async function createUnitAction(formData) {
       title,
       String(formData.get('summary') || ''),
       Number(formData.get('duration') || 45),
-      String(formData.get('videoUrl') || '') || null,
-      String(formData.get('handoutUrl') || '') || null,
+      httpUrl(formData.get('videoUrl')) || null,
+      httpUrl(formData.get('handoutUrl')) || null,
       String(formData.get('boardNote') || '') || null,
     ]
   );
@@ -927,13 +928,22 @@ export async function reopenSubmissionAction(formData) {
 
 /* ------------------------------ invites ------------------------------ */
 
+const INVITE_DAYS = 14;
+
 function makeCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = '';
   for (let i = 0; i < 8; i += 1) {
-    out += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+    out += alphabet.charAt(crypto.randomInt(0, alphabet.length));
   }
   return out;
+}
+
+// روابط الحصص لازم http(s) بس — نمنع javascript: و data:
+function httpUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  return /^https?:\/\//i.test(raw) ? raw : false;
 }
 
 export async function generateInviteAction(formData) {
@@ -952,8 +962,12 @@ export async function generateInviteAction(formData) {
     code = makeCode();
   }
 
-  await q('insert into invite_codes (course_id, code, created_by) values ($1, $2, $3)', [courseId, code, me.id]);
-  back(`/teacher/courses/${courseId}`, `كود جديد جاهز: ${code}`);
+  await q(
+    `insert into invite_codes (course_id, code, created_by, expires_at)
+     values ($1, $2, $3, now() + ($4 || ' days')::interval)`,
+    [courseId, code, me.id, String(INVITE_DAYS)]
+  );
+  back(`/teacher/courses/${courseId}`, `كود جديد جاهز: ${code} — صالح ${INVITE_DAYS} يوم`);
 }
 
 export async function revokeInviteAction(formData) {
@@ -986,7 +1000,7 @@ export async function joinByCodeAction(formData) {
   if (!code) back(stay, 'اكتب كود الدعوة الأول', 'err');
 
   const row = await one(
-    `select i.id, i.used_at, i.revoked_at, c.id as course_id, c.title, c.slug
+    `select i.id, i.used_at, i.revoked_at, i.expires_at, c.id as course_id, c.title, c.slug
      from invite_codes i join courses c on c.id = i.course_id
      where i.code = $1`,
     [code]
@@ -994,6 +1008,9 @@ export async function joinByCodeAction(formData) {
   if (!row) back(stay, 'الكود غلط. اتأكد منه وجرب تاني.', 'err');
   if (me.role !== 'student') back(stay, 'كود الدعوة للطلاب بس.', 'err');
   if (row.revoked_at) back(stay, 'الكود ده اتلغى. اطلب من معلمك كود جديد.', 'err');
+  if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
+    back(stay, 'الكود ده انتهت صلاحيته. اطلب من معلمك كود جديد.', 'err');
+  }
 
   const existing = await one(
     'select status from enrollments where course_id = $1 and student_id = $2',
@@ -1147,7 +1164,9 @@ export async function setUnitVideoAction(formData) {
   );
   if (!unit || unit.teacher_id !== me.id) back('/teacher', 'مش مسموح', 'err');
 
-  const videoUrl = String(formData.get('videoUrl') || '').trim() || null;
+  const parsedVideo = httpUrl(formData.get('videoUrl'));
+  if (parsedVideo === false) back(`/teacher/courses/${unit.course_id}`, 'رابط الفيديو لازم يبدأ بـ https://', 'err');
+  const videoUrl = parsedVideo || null;
   const videoNote = String(formData.get('videoNote') || '').trim() || null;
   await q('update units set video_url = $1, video_note = coalesce($2, video_note) where id = $3', [
     videoUrl,

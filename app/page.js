@@ -21,10 +21,7 @@ export default async function HomePage() {
         {user ? (
           <Link href="/dashboard" className="btn btn-ghost btn-sm">لوحتي</Link>
         ) : (
-          <div className="row">
-            <Link href="/login" className="btn btn-ghost btn-sm">دخول</Link>
-            <Link href="/signup" className="btn btn-gold btn-sm">حساب جديد</Link>
-          </div>
+          <span className="small muted">مجاني بالكامل</span>
         )}
       </header>
 

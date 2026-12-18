@@ -19,7 +19,7 @@ export function Progress({ value }) {
   );
 }
 
-const COVER_TONES = ['navy', 'maroon', 'green', 'blue', 'gold', 'violet'];
+const COVER_TONES = ['navy', 'navy', 'gold', 'navy'];
 
 export function coverTone(seed) {
   const s = String(seed || '');

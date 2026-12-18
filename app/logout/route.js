@@ -6,7 +6,7 @@ export async function POST() {
   redirect('/');
 }
 
+// الخروج بقى POST بس: أي لينك GET مايقدرش يخرج المستخدم من غير ما يقصد
 export async function GET() {
-  await clearSession();
   redirect('/');
 }
