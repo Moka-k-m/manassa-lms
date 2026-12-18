@@ -107,7 +107,7 @@ export default async function CoursePage({ params, searchParams }) {
                       </div>
                       <div className="row">
                         <Pill tone={state.tone}>{state.label}</Pill>
-                        {approved ? <span className="gold small">ابدأ ›</span> : <span className="muted small">🔒</span>}
+                        {approved ? <span className="gold small">ابدأ ›</span> : <span className="muted small">◼ مقفول</span>}
                       </div>
                     </>
                   );

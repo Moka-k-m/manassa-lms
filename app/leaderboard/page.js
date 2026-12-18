@@ -11,7 +11,7 @@ export default async function PlatformLeaderboardPage() {
     <>
       <header className="topbar">
         <div>
-          <h1>الليد بورد</h1>
+          <h1>ترتيب الطلاب</h1>
           <div className="sub">ترتيب كل الطلاب على المنصة بالنسبة المئوية</div>
         </div>
         {mine ? (

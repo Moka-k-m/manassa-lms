@@ -4,7 +4,7 @@ import { listCourses } from '@/lib/data';
 import { joinByCodeAction } from '../actions';
 import { CourseCover, Pill, Progress, Alert, coverTone, Empty } from '../ui';
 
-const CATEGORIES = ['الكل', 'شهور', 'مراجعات', 'مجمعة'];
+const CATEGORIES = ['الكل', 'برمجة', 'علوم حاسب', 'تصميم', 'أعمال'];
 
 function statusOf(course) {
   if (course.my_status === 'approved') return { tone: 'green', label: 'مشترك' };
@@ -119,8 +119,12 @@ export default async function CoursesPage({ searchParams }) {
                     ) : (
                       <div className="meta">
                         <span>{course.units_count} حصص</span>
-                        <span className="dot" />
-                        <span>{course.students_count} طالب</span>
+                        {course.students_count > 0 ? (
+                          <>
+                            <span className="dot" />
+                            <span>{course.students_count} طالب</span>
+                          </>
+                        ) : null}
                         <span className="dot" />
                         <span>مجاني</span>
                       </div>

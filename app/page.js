@@ -45,10 +45,10 @@ export default async function HomePage() {
         </section>
 
         <section className="grid grid-4">
-          <Stat label="كورسات منشورة" value={stats?.courses ?? 0} sub="كلها مجانية" />
-          <Stat label="حصص" value={stats?.units ?? 0} sub="شرح وواجب واختبار" />
-          <Stat label="طلاب" value={stats?.students ?? 0} sub="حسابات مسجلة" />
-          <Stat label="تسليمات" value={stats?.submissions ?? 0} sub="واجبات وكويزات" />
+          {stats?.courses ? <Stat label="كورسات منشورة" value={stats.courses} sub="كلها مجانية" /> : null}
+          {stats?.units ? <Stat label="حصص" value={stats.units} sub="شرح وواجب واختبار" /> : null}
+          {stats?.students ? <Stat label="طلاب" value={stats.students} sub="حسابات مسجلة" /> : null}
+          {stats?.submissions ? <Stat label="تسليمات" value={stats.submissions} sub="واجبات وكويزات" /> : null}
         </section>
 
         <section>
@@ -77,7 +77,7 @@ export default async function HomePage() {
           <section>
             <SectionHead
               title="أعلى الطلاب"
-              action={<Link href="/leaderboard" className="gold small">الليد بورد</Link>}
+              action={<Link href="/leaderboard" className="gold small">ترتيب الطلاب</Link>}
             />
             <div className="card" style={{ marginTop: 10 }}>
               {top.map((row, index) => (

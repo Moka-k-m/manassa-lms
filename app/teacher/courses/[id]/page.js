@@ -76,10 +76,11 @@ export default async function TeacherCoursePage({ params, searchParams }) {
               <div className="row between">
                 <div className="field" style={{ minWidth: 180 }}>
                   <label className="label">النوع</label>
-                  <select className="input" name="category" defaultValue={course.category || 'شهور'}>
-                    <option value="شهور">شهور</option>
-                    <option value="مراجعات">مراجعات</option>
-                    <option value="مجمعة">مجمعة</option>
+                  <select className="input" name="category" defaultValue={course.category || 'برمجة'}>
+                    <option value="برمجة">برمجة</option>
+                    <option value="علوم حاسب">علوم حاسب</option>
+                    <option value="تصميم">تصميم</option>
+                    <option value="أعمال">أعمال</option>
                   </select>
                 </div>
                 <button className="btn btn-gold" type="submit">حفظ التعديلات</button>

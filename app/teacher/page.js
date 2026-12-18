@@ -195,10 +195,11 @@ export default async function TeacherDashboard({ searchParams }) {
               </div>
               <div className="field">
                 <label className="label">النوع</label>
-                <select name="category" defaultValue="شهور">
-                  <option value="شهور">شهور</option>
-                  <option value="مراجعات">مراجعات</option>
-                  <option value="مجمعة">مجمعة</option>
+                <select name="category" defaultValue="برمجة">
+<option value="برمجة">برمجة</option>
+<option value="علوم حاسب">علوم حاسب</option>
+<option value="تصميم">تصميم</option>
+<option value="أعمال">أعمال</option>
                 </select>
               </div>
               <button className="btn btn-gold" type="submit">إنشاء الكورس</button>

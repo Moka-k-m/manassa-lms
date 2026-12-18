@@ -21,7 +21,7 @@ export default async function RootLayout({ children }) {
     { href: '/', label: 'الرئيسية' },
     { href: '/courses', label: 'الكورسات' },
     user ? { href: '/dashboard', label: 'لوحتي' } : null,
-    { href: '/leaderboard', label: 'الليد بورد' },
+    { href: '/leaderboard', label: 'ترتيب الطلاب' },
     isTeacher ? { href: '/teacher', label: 'لوحة المعلم' } : null,
     user?.role === 'admin' ? { href: '/admin', label: 'لوحة الإدارة' } : null,
     user ? { href: '/notifications', label: unread ? `الإشعارات (${unread})` : 'الإشعارات' } : null,

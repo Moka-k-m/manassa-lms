@@ -146,9 +146,9 @@ export async function updateCourseAction(formData) {
 
   const title = String(formData.get('title') || '').trim();
   const description = String(formData.get('description') || '').trim();
-  const category = ['شهور', 'مراجعات', 'مجمعة'].includes(String(formData.get('category')))
+  const category = ['برمجة', 'علوم حاسب', 'تصميم', 'أعمال'].includes(String(formData.get('category')))
     ? String(formData.get('category'))
-    : 'شهور';
+    : 'برمجة';
   if (title.length < 3) back(`/teacher/courses/${courseId}`, 'اسم الكورس قصير', 'err');
 
   await q('update courses set title = $1, description = $2, category = $3 where id = $4', [
@@ -565,7 +565,9 @@ export async function createCourseAction(formData) {
 
   const title = String(formData.get('title') || '').trim();
   const description = String(formData.get('description') || '').trim();
-  const category = String(formData.get('category') || 'شهور');
+  const category = ['برمجة', 'علوم حاسب', 'تصميم', 'أعمال'].includes(String(formData.get('category')))
+    ? String(formData.get('category'))
+    : 'برمجة';
   if (title.length < 4) back('/teacher', 'اكتب اسم كورس واضح', 'err');
 
   const course = await one(
