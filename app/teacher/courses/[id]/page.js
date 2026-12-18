@@ -177,6 +177,18 @@ export default async function TeacherCoursePage({ params, searchParams }) {
                     <Link href={`/courses/${course.slug}/units/${unit.id}`} className="gold small">معاينة ›</Link>
                   </div>
 
+                  {(!unit.handout_url || !unit.board_note || !unit.video_url || !unit.summary) ? (
+                    <div className="tiny muted">
+                      ناقص: {[
+                        !unit.handout_url ? 'ملزمة' : null,
+                        !unit.board_note ? 'سبورة' : null,
+                        !unit.video_url ? 'فيديو' : null,
+                        !unit.summary ? 'ملخص' : null,
+                      ].filter(Boolean).join(' · ')}
+                      {' '}— ضيفهم من «بيانات الحصة والملزمة والسبورة» تحت
+                    </div>
+                  ) : null}
+
                   <details>
                     <summary className="small bold" style={{ cursor: 'pointer' }}>
                       بيانات الحصة والملزمة والسبورة

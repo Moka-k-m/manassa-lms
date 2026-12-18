@@ -90,30 +90,32 @@ export default async function UnitPage({ params, searchParams }) {
       icon: '▤', count: countOf('exam'), unitLabel: 'سؤال', minutes: 30,
       state: stateFor(exam, examLocked, byKind('exam')?.due_at),
     },
-  ];
+  ].filter((row) => row.count > 0);
 
+  // العناصر الفاضية ما تظهرش للطالب خالص: بنعرض بس اللي موجود فعلاً
+  const hasBoard = boardImages.length > 0 || Boolean(unit.board_note);
   const explanation = [
-    {
+    unit.video_url ? {
       key: 'video', title: 'شرح فيديو', icon: '▶',
       meta: unit.video_note || 'فيديو شرح الحصة',
-      state: unit.video_url ? { tone: 'green', label: 'متاح' } : { tone: 'gray', label: 'لسه' },
-      href: unit.video_url || null,
-    },
-    {
+      state: { tone: 'green', label: 'متاح' },
+      href: unit.video_url,
+    } : null,
+    unit.handout_url ? {
       key: 'handout', title: 'ملزمة الحصة', icon: '▤',
       meta: unit.handout_note || 'ملزمة الحصة',
-      state: unit.handout_url ? { tone: 'gray', label: 'تحميل' } : { tone: 'gray', label: 'لسه' },
-      href: unit.handout_url || null,
-    },
-    {
+      state: { tone: 'gray', label: 'تحميل' },
+      href: unit.handout_url,
+    } : null,
+    hasBoard ? {
       key: 'board', title: 'سبورة الشرح', icon: '▣',
       meta: boardImages.length
         ? `${boardImages.length} صورة${unit.board_note ? ' + شرح مكتوب' : ''}`
-        : unit.board_note ? 'شرح مكتوب' : 'لسه مرفوعة',
-      state: boardImages.length || unit.board_note ? { tone: 'green', label: 'متاح' } : { tone: 'gray', label: 'لسه' },
-      href: boardImages.length || unit.board_note ? '#board' : null,
-    },
-  ];
+        : 'شرح مكتوب',
+      state: { tone: 'green', label: 'متاح' },
+      href: '#board',
+    } : null,
+  ].filter(Boolean);
 
   return (
     <>
@@ -124,7 +126,7 @@ export default async function UnitPage({ params, searchParams }) {
           </div>
           <h1>{unit.title}</h1>
           <div className="sub">
-            {fmtWeekday(new Date())} · {unit.duration_minutes} دقيقة · {questions.length} عناصر
+            {fmtWeekday(new Date())} · {unit.duration_minutes} دقيقة{questions.length ? ` · ${questions.length} عناصر` : ''}
           </div>
         </div>
       </header>
@@ -189,10 +191,11 @@ export default async function UnitPage({ params, searchParams }) {
           </section>
         ) : null}
 
+        {explanation.length ? (
         <section className="card">
           <div className="pad row between">
             <h2 className="section-title">الشرح</h2>
-            <span className="small muted">3 عناصر</span>
+            <span className="small muted">{explanation.length} عناصر</span>
           </div>
           <div className="pad" style={{ paddingTop: 0 }}>
             {explanation.map((item) => (
@@ -218,6 +221,7 @@ export default async function UnitPage({ params, searchParams }) {
             ))}
           </div>
         </section>
+        ) : null}
 
         {unit.summary ? (
           <section className="card pad stack">
@@ -233,6 +237,7 @@ export default async function UnitPage({ params, searchParams }) {
           </section>
         ) : null}
 
+        {rows.length ? (
         <section className="card">
           <div className="pad row between">
             <h2 className="section-title">الكويز والواجب والاختبار</h2>
@@ -274,6 +279,7 @@ export default async function UnitPage({ params, searchParams }) {
             })}
           </div>
         </section>
+        ) : null}
 
         <div className="row between">
           <div className="row">
@@ -282,9 +288,11 @@ export default async function UnitPage({ params, searchParams }) {
               <a href={unit.handout_url} target="_blank" rel="noreferrer" className="btn btn-ghost">الملزمة</a>
             ) : null}
           </div>
-          <Link href={rows[0].href} className="btn btn-gold" style={{ minWidth: 200 }}>
-            {quiz ? 'راجع الكويز' : 'ابدأ الكويز'}
-          </Link>
+          {rows[0] ? (
+            <Link href={rows[0].href} className="btn btn-gold" style={{ minWidth: 200 }}>
+              {quiz ? 'راجع الكويز' : rows[0].kind === 'quiz' ? 'ابدأ الكويز' : rows[0].label}
+            </Link>
+          ) : null}
         </div>
       </div>
     </>
