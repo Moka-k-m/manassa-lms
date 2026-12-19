@@ -110,3 +110,17 @@ create index on units (course_id);
 create index on questions (unit_id, kind);
 create index on enrollments (student_id, status);
 create index on submissions (student_id, status);
+
+create table if not exists invite_codes (
+  id serial primary key,
+  course_id integer not null references courses(id) on delete cascade,
+  code text not null unique,
+  created_by integer references users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz,
+  used_by integer references users(id) on delete set null,
+  used_at timestamptz,
+  revoked_at timestamptz
+);
+create index if not exists invite_codes_course_idx on invite_codes (course_id);
+create index if not exists invite_codes_open_idx on invite_codes (course_id) where used_at is null and revoked_at is null;
