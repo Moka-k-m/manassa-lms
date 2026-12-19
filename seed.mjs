@@ -41,10 +41,20 @@ async function main() {
   await client.connect();
   await client.query(fs.readFileSync('./schema.sql', 'utf8'));
 
-  const teacher = await user('محمد', 'mohamed@manassa.app', 'manassa2026', 'teacher');
-  const student = await user('طالب تجريبي', 'student@manassa.app', 'student2026', 'student');
-  const sara = await user('سارة أحمد', 'sara@example.com', 'student2026', 'student');
-  const omar = await user('عمر حسن', 'omar@example.com', 'student2026', 'student');
+  // سكربت تطوير محلي بس. كلمات السر بتيجي من متغيرات بيئة، ومفيش أي كلمة سر مكتوبة هنا
+  // ولا بتتطبع في الطرفية. لو المتغير ناقص السكربت بيقف بدل ما يخترع كلمة سر.
+  const pwd = (envName) => {
+    const value = process.env[envName];
+    if (!value || value.length < 8) {
+      console.error(`محتاج ${envName} (8 حروف على الأقل) في البيئة قبل تشغيل seed.`);
+      process.exit(1);
+    }
+    return value;
+  };
+  const teacher = await user('محمد', 'mohamed@manassa.app', pwd('SEED_TEACHER_PASSWORD'), 'teacher');
+  const student = await user('طالب تجريبي', 'student@manassa.app', pwd('SEED_STUDENT_PASSWORD'), 'student');
+  const sara = await user('سارة أحمد', 'sara@example.com', pwd('SEED_SARA_PASSWORD'), 'student');
+  const omar = await user('عمر حسن', 'omar@example.com', pwd('SEED_OMAR_PASSWORD'), 'student');
 
   const c1 = await course(teacher.id, {
     title: 'كورس أول - أساسيات البرمجة',
