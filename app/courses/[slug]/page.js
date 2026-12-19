@@ -70,10 +70,17 @@ export default async function CoursePage({ params, searchParams }) {
                 <span>تصحيح تلقائي + تصحيح مقالي بالـ AI</span>
               </div>
               {course.source_url ? (
-                <div className="alert alert-info small">
-                  المادة الأصلية: <a href={course.source_url} target="_blank" rel="noreferrer" className="gold">{course.source_author || course.source_url}</a>
-                  {' '}· الترخيص: {course.source_license}
-                  {' '}· الشرح هنا من إعداد المنصة، والحق الأصلي محفوظ لصاحبه.
+                <div className="alert alert-info small stack" style={{ gap: 4 }}>
+                  <div>
+                    المادة الأصلية:{' '}
+                    <a href={course.source_url} target="_blank" rel="noreferrer" className="gold" dir="ltr">
+                      {course.source_author || course.source_url}
+                    </a>
+                  </div>
+                  <div>
+                    الترخيص: <span dir="ltr">{course.source_license}</span>
+                  </div>
+                  <div>الشرح هنا من إعداد المنصة، والحق الأصلي محفوظ لصاحبه.</div>
                 </div>
               ) : null}
             </div>

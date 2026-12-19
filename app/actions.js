@@ -618,7 +618,7 @@ export async function teacherGradeAction(formData) {
 
   const submissionId = Number(formData.get('submissionId'));
   const row = await one(
-    `select s.*, un.course_id, c.slug, c.teacher_id
+    `select s.*, un.course_id, un.title as unit_title, c.slug, c.title as course_title, c.teacher_id
      from submissions s
      join units un on un.id = s.unit_id
      join courses c on c.id = un.course_id

@@ -7,6 +7,7 @@ import {
 } from '@/lib/data';
 import { submitAssessmentAction } from '../../../../../actions';
 import DraftForm from '../../../../../DraftForm';
+import SubmitButton from '../../../../../SubmitButton';
 import { effectiveDeadline, isPastDeadline, isReopenedEditable, EDIT_WINDOW_MS as EDIT_WINDOW } from '@/lib/deadline';
 import { Alert, Pill, fmtDateTime, pct } from '../../../../../ui';
 
@@ -306,9 +307,7 @@ export default async function AssessmentPage({ params, searchParams }) {
               );
             })}
 
-            <button className="btn btn-gold btn-block" type="submit">
-              {submission ? 'احفظ التعديل' : 'سلّم'}
-            </button>
+            <SubmitButton idle={submission ? 'احفظ التعديل' : 'سلّم'} />
             {kind === 'assignment' ? (
               <p className="tiny muted">
                 الواجب بيتصحح تلقائي للاختيار من متعدد، والمقالي بالذكاء الاصطناعي مع مراجعة المعلم.
