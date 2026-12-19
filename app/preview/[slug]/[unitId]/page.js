@@ -37,8 +37,23 @@ export default async function PreviewPage({ params }) {
       </header>
 
       <div className="container stack" style={{ maxWidth: 820 }}>
-        {player ? (
-          <div className="player-wrap">{player}</div>
+        {player && player.kind === 'iframe' ? (
+          <div style={{ position: 'relative', paddingTop: '56.25%', borderRadius: 12, overflow: 'hidden', background: '#000' }}>
+            <iframe
+              src={player.src}
+              title="فيديو الشرح"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+            />
+          </div>
+        ) : player && player.kind === 'video' ? (
+          <video controls src={player.src} style={{ width: '100%', borderRadius: 12, background: '#000' }} />
+        ) : player ? (
+          <div className="card pad row between wrap">
+            <span className="small muted">فيديو الحصة على {player.provider}</span>
+            <a href={player.src} target="_blank" rel="noreferrer" className="btn btn-ghost">افتح الفيديو</a>
+          </div>
         ) : (
           <div className="card pad small muted">فيديو الحصة مش متاح للمعاينة.</div>
         )}
