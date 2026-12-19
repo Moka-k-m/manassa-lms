@@ -4,6 +4,7 @@ import { currentUser } from '@/lib/auth';
 import { loginAction } from '../actions';
 import { Alert } from '../ui';
 import PasswordField from '../PasswordField';
+import { googleConfigured } from '@/lib/google';
 
 export default async function LoginPage({ searchParams }) {
   const user = await currentUser();
@@ -18,6 +19,15 @@ export default async function LoginPage({ searchParams }) {
           <p className="muted small">بالبريد الإلكتروني وكلمة السر</p>
         </div>
         {params?.error ? <Alert kind="err">{params.error}</Alert> : null}
+        {params?.ok ? <Alert kind="ok">{params.ok}</Alert> : null}
+        {googleConfigured() ? (
+          <>
+            <a href="/api/auth/google/start" className="btn btn-ghost btn-block">
+              الدخول بحساب جوجل
+            </a>
+            <div className="tiny muted" style={{ textAlign: 'center' }}>أو بكلمة السر</div>
+          </>
+        ) : null}
         <form action={loginAction} className="stack">
           <div className="field">
             <label className="label" htmlFor="email">البريد الإلكتروني</label>
@@ -32,6 +42,11 @@ export default async function LoginPage({ searchParams }) {
         <p className="tiny muted" style={{ margin: 0 }}>
           نسيت كلمة السر؟ اطلب من إدارة المنصة رابط تغيير آمن، بيشتغل مرة واحدة.
         </p>
+        {googleConfigured() ? (
+          <p className="tiny muted" style={{ margin: 0 }}>
+            الدخول بجوجل بيعمل حساب طالب جديد. لو إيميلك عليه حساب بكلمة سر، ادخل بكلمة السر الأول.
+          </p>
+        ) : null}
       </div>
     </div>
   );
