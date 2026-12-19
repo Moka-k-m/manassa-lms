@@ -1,11 +1,12 @@
 import Link from 'next/link';
 
+
 export default function Footer({ user }) {
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div className="stack" style={{ gap: 6 }}>
-          <div className="bold small">منصة — نظام إدارة التعلّم</div>
+          <div className="bold small">فَهمان — نظام إدارة التعلّم</div>
           <p className="tiny muted" style={{ margin: 0, maxWidth: 420 }}>
             كورسات عربية بحصص، ملازم، سبورة، كويزات وواجبات واختبارات، مع تصحيح تلقائي ومتابعة تقدم.
             المنصة مجانية بالكامل وغير تجارية.
@@ -31,8 +32,7 @@ export default function Footer({ user }) {
         </div>
       </div>
       <div className="site-footer-base tiny muted">
-        © {new Date().getFullYear()} منصة · الأرقام والتواريخ ميلادية
+        © {new Date().getFullYear()} فَهمان · الأرقام والتواريخ ميلادية
       </div>
     </footer>
-  );
-}
+
