@@ -10,9 +10,9 @@ const KIND_LABEL = { quiz: 'كويز', assignment: 'واجب', exam: 'اختبا
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  if (user.role === 'teacher') {
+  if (user.role === 'teacher' || user.role === 'admin') {
     const { redirect } = await import('next/navigation');
-    redirect('/teacher');
+    redirect(user.role === 'admin' ? '/admin' : '/teacher');
   }
 
   await ensureDeadlineReminders(user.id);

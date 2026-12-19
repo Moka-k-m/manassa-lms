@@ -20,7 +20,7 @@ export default async function RootLayout({ children }) {
   const links = [
     { href: '/', label: 'الرئيسية' },
     { href: '/courses', label: 'الكورسات' },
-    user ? { href: '/dashboard', label: 'لوحتي' } : null,
+    user && user.role !== 'admin' ? { href: '/dashboard', label: 'لوحتي' } : null,
     { href: '/leaderboard', label: 'ترتيب الطلاب' },
     isTeacher ? { href: '/teacher', label: 'لوحة المعلم' } : null,
     user?.role === 'admin' ? { href: '/admin', label: 'لوحة الإدارة' } : null,

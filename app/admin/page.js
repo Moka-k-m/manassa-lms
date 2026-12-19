@@ -46,6 +46,14 @@ export default async function AdminPage({ searchParams }) {
         {query?.error ? <Alert kind="err">{query.error}</Alert> : null}
         {query?.ok ? <Alert kind="ok">{query.ok}</Alert> : null}
 
+        <nav className="chips" aria-label="أقسام لوحة الإدارة">
+          <a className="chip" href="#accounts">الحسابات</a>
+          <a className="chip" href="#categories">التصنيفات</a>
+          <a className="chip" href="#courses">الكورسات</a>
+          <a className="chip" href="#teachers">المعلمين</a>
+          <a className="chip" href="#reports">البلاغات</a>
+        </nav>
+
         <section className="grid grid-4">
           <Stat label="معلمين مستنيين اعتماد" value={counts?.pending_teachers ?? 0} sub="محتاجين قرارك" />
           <Stat label="حسابات موقوفة" value={counts?.suspended ?? 0} sub="مش بتقدر تدخل" />
@@ -53,7 +61,7 @@ export default async function AdminPage({ searchParams }) {
           <Stat label="طلاب" value={counts?.students ?? 0} sub="حسابات مسجلة" />
         </section>
 
-        <section>
+        <section id="accounts">
           <SectionHead title="إضافة حساب" />
           <div className="card pad stack" style={{ marginTop: 10 }}>
             <p className="tiny muted">
@@ -89,7 +97,7 @@ export default async function AdminPage({ searchParams }) {
           </div>
         </section>
 
-        <section>
+        <section id="categories">
           <SectionHead title="تصنيفات الكورسات" action={<span className="small muted">{categories.length} تصنيف</span>} />
           <div className="card pad stack" style={{ marginTop: 10 }}>
             <form action={createCategoryAsAdminAction} className="row wrap" style={{ gap: 10, alignItems: 'flex-end' }}>
@@ -110,7 +118,7 @@ export default async function AdminPage({ searchParams }) {
           </div>
         </section>
 
-        <section>
+        <section id="courses">
           <SectionHead title="الكورسات" />
           <div className="card" style={{ marginTop: 10 }}>
             {courses.length === 0 ? (
@@ -137,7 +145,7 @@ export default async function AdminPage({ searchParams }) {
           </div>
         </section>
 
-        <section>
+        <section id="teachers">
           <SectionHead title="اعتماد المعلمين" />
           <div className="card" style={{ marginTop: 10 }}>
             {pendingTeachers.length === 0 ? (
@@ -164,7 +172,7 @@ export default async function AdminPage({ searchParams }) {
           </div>
         </section>
 
-        <section>
+        <section id="reports">
           <SectionHead title="البلاغات" action={<span className="small muted">{reports.length} مفتوح</span>} />
           <div className="card" style={{ marginTop: 10 }}>
             {reports.length === 0 ? (

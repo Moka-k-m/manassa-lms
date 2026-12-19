@@ -64,7 +64,11 @@ export default async function AccountPage({ searchParams }) {
         ) : (
           <div className="card pad">
             <p className="small muted">
-              أنت معلم. <Link href="/teacher" className="gold">لوحة المعلم</Link>
+              {user.role === 'admin' ? (
+                <>أنت إداري. <Link href="/admin" className="gold">لوحة الإدارة</Link></>
+              ) : (
+                <>أنت معلم. <Link href="/teacher" className="gold">لوحة المعلم</Link></>
+              )}
             </p>
           </div>
         )}
