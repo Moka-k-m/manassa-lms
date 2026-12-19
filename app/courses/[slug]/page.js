@@ -52,10 +52,12 @@ export default async function CoursePage({ params, searchParams }) {
 
         <div className="cols">
           <div className="stack">
-            <div className={`cover cover-${coverTone(course.slug)}`} style={{ height: 150, borderRadius: 16 }}>
+            <div className={`cover cover-${coverTone(course.slug)}`} style={{ height: 104, borderRadius: 16 }}>
               <span className="ring" />
               <span className="cover-chip pill pill-solid">{course.category}</span>
-              <span className="cover-title" style={{ fontSize: 24 }}>{course.title}</span>
+              <span className="cover-title" style={{ fontSize: 15, opacity: 0.9 }}>
+                {units.length} حصة · {course.published ? 'منشور' : 'مسودة'}
+              </span>
             </div>
 
             <div className="card pad stack">
@@ -114,7 +116,7 @@ export default async function CoursePage({ params, searchParams }) {
                       </div>
                       <div className="row">
                         <Pill tone={state.tone}>{state.label}</Pill>
-                        {approved ? <span className="gold small">ابدأ ›</span> : <span className="muted small">◼ مقفول</span>}
+                        {approved ? <span className="gold small">ابدأ ›</span> : null}
                       </div>
                     </>
                   );

@@ -28,12 +28,12 @@ export function coverTone(seed) {
   return COVER_TONES[n % COVER_TONES.length];
 }
 
-export function CourseCover({ title, category, tone, compact }) {
+export function CourseCover({ title, category, tone, compact, showTitle = true }) {
   return (
     <div className={`cover cover-${tone || 'navy'}`} style={compact ? { height: 104 } : undefined}>
       <span className="ring" />
       <span className="cover-chip pill pill-solid">{category}</span>
-      <span className="cover-title">{title}</span>
+      {showTitle ? <span className="cover-title">{title}</span> : null}
     </div>
   );
 }
