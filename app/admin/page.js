@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { adminOverview } from '@/lib/data';
-import { createTeacherAction, setTeacherApprovalAction, setUserStatusAction, resolveReportAction, createCourseAsAdminAction } from '../actions';
+import { createTeacherAction, setTeacherApprovalAction, setUserStatusAction, resolveReportAction, createCategoryAsAdminAction } from '../actions';
 import { q } from '@/lib/db';
 import { Alert, Pill, Stat, SectionHead, fmtDate, relTime } from '../ui';
 
@@ -24,11 +24,7 @@ export default async function AdminPage({ searchParams }) {
   }
 
   const { pendingTeachers, users, reports, counts } = await adminOverview();
-  const teachers = await q(
-    `select id, name, email from users
-     where role = 'teacher' and coalesce(status, 'active') <> 'suspended'
-     order by name`
-  );
+  const categories = await q('select id, name from course_categories order by position asc, id asc');
   const courses = await q(
     `select c.id, c.title, c.published, u.name as teacher,
        (select count(*)::int from units un where un.course_id = c.id) as units,
@@ -94,49 +90,23 @@ export default async function AdminPage({ searchParams }) {
         </section>
 
         <section>
-          <SectionHead title="إضافة كورس" />
+          <SectionHead title="تصنيفات الكورسات" action={<span className="small muted">{categories.length} تصنيف</span>} />
           <div className="card pad stack" style={{ marginTop: 10 }}>
-            {teachers.length === 0 ? (
-              <p className="small muted">
-                مفيش حساب معلم على المنصة. اعمل حساب معلم الأول من «إضافة حساب»، وبعدها تقدر تنشئ كورس على اسمه.
-              </p>
-            ) : (
-              <>
-                <p className="tiny muted">
-                  الكورس بيتعمل على اسم المعلم اللي تختاره، وهو اللي بيشوفه في لوحته. تقدر تدير حصصه من هنا في أي وقت.
-                </p>
-                <form action={createCourseAsAdminAction} className="stack">
-                  <div className="field">
-                    <label className="label" htmlFor="admin-course-title">اسم الكورس</label>
-                    <input id="admin-course-title" className="input" name="title" required minLength={4} maxLength={120} />
-                  </div>
-                  <div className="field">
-                    <label className="label" htmlFor="admin-course-desc">وصف قصير</label>
-                    <input id="admin-course-desc" className="input" name="description" maxLength={600} />
-                  </div>
-                  <div className="field">
-                    <label className="label" htmlFor="admin-course-cat">النوع</label>
-                    <select id="admin-course-cat" className="input" name="category" defaultValue="برمجة">
-                      <option value="برمجة">برمجة</option>
-                      <option value="علوم حاسب">علوم حاسب</option>
-                      <option value="تصميم">تصميم</option>
-                      <option value="أعمال">أعمال</option>
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label className="label" htmlFor="admin-course-owner">الكورس على اسم</label>
-                    <select id="admin-course-owner" className="input" name="teacherId" required>
-                      {teachers.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} — {t.email}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <button className="btn btn-gold" type="submit">إنشاء الكورس</button>
-                </form>
-              </>
-            )}
+            <form action={createCategoryAsAdminAction} className="row wrap" style={{ gap: 10, alignItems: 'flex-end' }}>
+              <div className="field" style={{ flex: '1 1 240px' }}>
+                <label className="label" htmlFor="admin-cat-name">اسم التصنيف الجديد</label>
+                <input id="admin-cat-name" className="input" name="name" required minLength={2} maxLength={40} placeholder="مثال: شبكات" />
+              </div>
+              <button className="btn btn-gold" type="submit">إضافة التصنيف</button>
+            </form>
+            <div className="row wrap" style={{ gap: 8 }}>
+              {categories.map((c) => (
+                <Pill key={c.id} tone="gray">{c.name}</Pill>
+              ))}
+            </div>
+            <p className="tiny muted" style={{ margin: 0 }}>
+              التصنيفات دي هي اللي بتظهر للمعلمين عند إنشاء كورس، وللطلاب في فلتر الكورسات.
+            </p>
           </div>
         </section>
 

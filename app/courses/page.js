@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { currentUser } from '@/lib/auth';
-import { listCourses } from '@/lib/data';
+import { listCourses, courseCategories } from '@/lib/data';
 import { joinByCodeAction } from '../actions';
 import { CourseCover, Pill, Progress, Alert, coverTone, Empty } from '../ui';
 
-const CATEGORIES = ['الكل', 'برمجة', 'علوم حاسب', 'تصميم', 'أعمال'];
 
 function statusOf(course) {
   if (course.my_status === 'approved') return { tone: 'green', label: 'مشترك' };
@@ -17,6 +16,8 @@ export default async function CoursesPage({ searchParams }) {
   const user = await currentUser();
   const params = await searchParams;
   const search = String(params?.q || '').trim();
+  const catRows = await courseCategories();
+  const CATEGORIES = ['الكل', ...catRows.map((c) => c.name)];
   const category = CATEGORIES.includes(String(params?.type)) ? String(params.type) : 'الكل';
 
   const courses = await listCourses({ search, category, userId: user?.id || null });

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
-import { teacherStats } from '@/lib/data';
+import { teacherStats, courseCategories } from '@/lib/data';
 import { decideEnrollmentAction, createCourseAction } from '../actions';
 import { Pill, Stat, SectionHead, Alert, fmtDate, relTime } from '../ui';
 
@@ -10,6 +10,7 @@ export default async function TeacherDashboard({ searchParams }) {
   const user = await requireUser();
   const query = await searchParams;
 
+  const categories = await courseCategories();
   if (user.role !== 'teacher') {
     return (
       <div className="container" style={{ paddingTop: 34 }}>
@@ -195,11 +196,10 @@ export default async function TeacherDashboard({ searchParams }) {
               </div>
               <div className="field">
                 <label className="label">النوع</label>
-                <select name="category" defaultValue="برمجة">
-<option value="برمجة">برمجة</option>
-<option value="علوم حاسب">علوم حاسب</option>
-<option value="تصميم">تصميم</option>
-<option value="أعمال">أعمال</option>
+                <select name="category" defaultValue={categories[0]?.name || 'عام'}>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.name}>{c.name}</option>
+                  ))}
                 </select>
               </div>
               <button className="btn btn-gold" type="submit">إنشاء الكورس</button>

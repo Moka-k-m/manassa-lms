@@ -211,6 +211,24 @@ export async function redeemRecoveryAction(formData) {
   redirect(row.role === 'admin' ? '/admin' : row.role === 'teacher' ? '/teacher' : '/dashboard');
 }
 
+export async function createCategoryAsAdminAction(formData) {
+  const me = await requireUser();
+  if (me.role !== 'admin') back('/admin', 'إضافة التصنيفات للإدارة بس', 'err');
+
+  const name = String(formData.get('name') || '').trim();
+  if (name.length < 2) back('/admin', 'اكتب اسم تصنيف واضح', 'err');
+  if (name.length > 40) back('/admin', 'اسم التصنيف طويل، خليه أقل من 40 حرف', 'err');
+
+  const exists = await one('select id from course_categories where lower(name) = lower($1)', [name]);
+  if (exists) back('/admin', 'التصنيف ده موجود بالفعل', 'err');
+
+  const pos = await one('select coalesce(max(position), 0) + 1 as p from course_categories');
+  await q('insert into course_categories (name, position) values ($1, $2)', [name, pos.p]);
+  revalidatePath('/admin');
+  revalidatePath('/courses');
+  back('/admin', `تمت إضافة تصنيف «${name}»`);
+}
+
 export async function logoutAction() {
   await clearSession();
   redirect('/');
@@ -250,9 +268,11 @@ export async function updateCourseAction(formData) {
 
   const title = String(formData.get('title') || '').trim();
   const description = String(formData.get('description') || '').trim();
-  const category = ['برمجة', 'علوم حاسب', 'تصميم', 'أعمال'].includes(String(formData.get('category')))
+  const catRows = await q('select name from course_categories order by position asc, id asc');
+  const names = catRows.map((r) => r.name);
+  const category = names.includes(String(formData.get('category')))
     ? String(formData.get('category'))
-    : 'برمجة';
+    : names[0] || 'عام';
   if (title.length < 3) back(`/teacher/courses/${courseId}`, 'اسم الكورس قصير', 'err');
 
   await q('update courses set title = $1, description = $2, category = $3 where id = $4', [
@@ -674,9 +694,11 @@ export async function createCourseAction(formData) {
 
   const title = String(formData.get('title') || '').trim();
   const description = String(formData.get('description') || '').trim();
-  const category = ['برمجة', 'علوم حاسب', 'تصميم', 'أعمال'].includes(String(formData.get('category')))
+  const allowed = await q('select name from course_categories order by position asc, id asc');
+  const names = allowed.map((r) => r.name);
+  const category = names.includes(String(formData.get('category')))
     ? String(formData.get('category'))
-    : 'برمجة';
+    : names[0] || 'عام';
   if (title.length < 4) back('/teacher', 'اكتب اسم كورس واضح', 'err');
 
   const course = await one(
@@ -685,38 +707,6 @@ export async function createCourseAction(formData) {
     [title, slugify(title), description, category, me.id]
   );
   back(`/teacher/courses/${course.id}`, 'تم إنشاء الكورس، ضيف الحصص');
-}
-
-export async function createCourseAsAdminAction(formData) {
-  const me = await requireUser();
-  if (me.role !== 'admin') back('/admin', 'إنشاء الكورسات من لوحة الإدارة للإدارة بس', 'err');
-
-  const title = String(formData.get('title') || '').trim();
-  const description = String(formData.get('description') || '').trim();
-  const rawCategory = String(formData.get('category') || '');
-  const category = ['برمجة', 'علوم حاسب', 'تصميم', 'أعمال'].includes(rawCategory) ? rawCategory : 'برمجة';
-  const ownerId = Number(formData.get('teacherId') || 0);
-
-  if (title.length < 4) back('/admin', 'اكتب اسم كورس واضح', 'err');
-  if (title.length > 120) back('/admin', 'اسم الكورس طويل، خليه أقل من 120 حرف', 'err');
-  if (description.length > 600) back('/admin', 'الوصف طويل، خليه أقل من 600 حرف', 'err');
-
-  const owner = ownerId
-    ? await one(
-        `select id, name from users
-         where id = $1 and role = 'teacher' and coalesce(status, 'active') <> 'suspended'`,
-        [ownerId]
-      )
-    : null;
-  if (!owner) back('/admin', 'اختار المعلم اللي الكورس بتاعه', 'err');
-
-  const course = await one(
-    `insert into courses (title, slug, description, category, teacher_id)
-     values ($1, $2, $3, $4, $5) returning id`,
-    [title, slugify(title), description, category, owner.id]
-  );
-  revalidatePath('/admin');
-  back('/admin', `تم إنشاء الكورس على اسم ${owner.name}. ضيف الحصص من «تعديل / حذف».`);
 }
 
 export async function createUnitAction(formData) {

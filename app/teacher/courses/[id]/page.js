@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
-import { teacherCourse, courseUnits, courseStudents, unitQuestions, unitAssessments } from '@/lib/data';
+import { teacherCourse, courseUnits, courseStudents, unitQuestions, unitAssessments, courseCategories } from '@/lib/data';
 import {
   createUnitAction, createQuestionAction, setDeadlineAction, setDeadlineOverrideAction,
   generateInviteAction, revokeInviteAction, importStudentsAction,
@@ -19,6 +19,7 @@ export default async function TeacherCoursePage({ params, searchParams }) {
   const user = await requireUser();
   if (user.role !== 'teacher' && user.role !== 'admin') notFound();
   const isAdmin = user.role === 'admin';
+  const categories = await courseCategories();
 
   const course = await teacherCourse(Number(id), isAdmin ? null : user.id);
   if (!course) notFound();
@@ -76,11 +77,13 @@ export default async function TeacherCoursePage({ params, searchParams }) {
               <div className="row between">
                 <div className="field" style={{ minWidth: 180 }}>
                   <label className="label">النوع</label>
-                  <select className="input" name="category" defaultValue={course.category || 'برمجة'}>
-                    <option value="برمجة">برمجة</option>
-                    <option value="علوم حاسب">علوم حاسب</option>
-                    <option value="تصميم">تصميم</option>
-                    <option value="أعمال">أعمال</option>
+                  <select className="input" name="category" defaultValue={course.category || categories[0]?.name || 'عام'}>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                    {course.category && !categories.some((c) => c.name === course.category) ? (
+                      <option value={course.category}>{course.category}</option>
+                    ) : null}
                   </select>
                 </div>
                 <button className="btn btn-gold" type="submit">حفظ التعديلات</button>
