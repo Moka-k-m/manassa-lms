@@ -19,7 +19,8 @@ export async function GET(request) {
   const state = searchParams.get('state');
   const cookieState = request.cookies.get('g_state')?.value;
 
-  if (searchParams.get('error')) return back(request, 'تم إلغاء تسجيل الدخول بجوجل');
+    if (process.env.GOOGLE_SIGNIN_ENABLED !== '1') return back(request, 'تسجيل الدخول بجوجل مش متاح حاليًا');
+if (searchParams.get('error')) return back(request, 'تم إلغاء تسجيل الدخول بجوجل');
   if (!code) return back(request, 'تسجيل جوجل مكتملش، جرب تاني');
   if (!state || !cookieState || state !== cookieState || !checkState(state)) {
     return back(request, 'الطلب مش صالح، جرب تسجيل الدخول بجوجل تاني');
