@@ -14,7 +14,7 @@ export default async function RecoverPage({ params, searchParams }) {
 
   const row = raw
     ? await one(
-        `select r.id, u.id as user_id, u.name
+        `select r.id, u.id as user_id, u.name, r.expires_at
          from password_resets r join users u on u.id = r.user_id
          where r.token_hash = $1 and r.used_at is null and r.expires_at > now()`,
         [hash]
@@ -35,12 +35,18 @@ export default async function RecoverPage({ params, searchParams }) {
     );
   }
 
+  const expiry = new Intl.DateTimeFormat('ar-EG', {
+    timeZone: 'Africa/Cairo',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(row.expires_at));
+
   return (
     <div className="container" style={{ paddingTop: 34, maxWidth: 560 }}>
       <div className="card pad stack">
         <h1 style={{ fontSize: 20 }}>كلمة سر جديدة</h1>
         <p className="small muted">
-          أهلاً {row.name}. اختار كلمة سر جديدة لحسابك. الرابط ده بيشتغل مرة واحدة وبينتهي بعد نص ساعة.
+          أهلاً {row.name}. اختار كلمة سر جديدة لحسابك. الرابط ده بيشتغل مرة واحدة، وبينتهي الساعة {expiry} بتوقيت القاهرة.
         </p>
         {query?.error ? <Alert kind="err">{query.error}</Alert> : null}
         <form action={redeemRecoveryAction} className="stack">
