@@ -171,6 +171,46 @@ export async function updateAccountAction(formData) {
   back('/account', 'تم تغيير كلمة السر. أي جهاز تاني كان داخل بحسابك اتسجل خروجه.');
 }
 
+export async function redeemRecoveryAction(formData) {
+  const token = String(formData.get('token') || '');
+  const next = String(formData.get('newPassword') || '');
+  const confirm = String(formData.get('confirmPassword') || '');
+  const stay = `/recover/${token}`;
+
+  const ip = await clientIp();
+  const key = `recover:${ip}`;
+  if (await overLimit(key, 10, 15)) {
+    back(stay, 'محاولات كتير. استنى ربع ساعة وجرب تاني.', 'err');
+  }
+
+  if (!token) back('/login', 'الرابط غير صالح. اطلب رابط جديد من الإدارة.', 'err');
+  if (next.length > 200) back(stay, 'كلمة السر طويلة بشكل غير معقول', 'err');
+
+  const hash = crypto.createHash('sha256').update(token).digest('hex');
+  const row = await one(
+    `select r.id, r.user_id, u.password_hash, u.role
+     from password_resets r join users u on u.id = r.user_id
+     where r.token_hash = $1 and r.used_at is null and r.expires_at > now()`,
+    [hash]
+  );
+  if (!row) {
+    await bumpLimit(key);
+    back('/login', 'الرابط غير صالح أو انتهى. اطلب رابط جديد من الإدارة.', 'err');
+  }
+
+  if (next.length < 8) back(stay, 'كلمة السر الجديدة لازم 8 حروف على الأقل', 'err');
+  if (next !== confirm) back(stay, 'كلمة السر الجديدة وتأكيدها مش زي بعض', 'err');
+  if (verifyPassword(next, row.password_hash)) back(stay, 'كلمة السر الجديدة لازم تختلف عن القديمة', 'err');
+
+  await q('update users set password_hash = $1 where id = $2', [hashPassword(next), row.user_id]);
+  await q('update password_resets set used_at = now() where id = $1', [row.id]);
+  await q('delete from password_resets where user_id = $1 and used_at is null', [row.user_id]);
+  await q('delete from sessions where user_id = $1', [row.user_id]);
+  await q('delete from login_throttle where key = $1', [key]);
+  await setSession(row.user_id);
+  redirect(row.role === 'admin' ? '/admin' : row.role === 'teacher' ? '/teacher' : '/dashboard');
+}
+
 export async function logoutAction() {
   await clearSession();
   redirect('/');
@@ -645,6 +685,38 @@ export async function createCourseAction(formData) {
     [title, slugify(title), description, category, me.id]
   );
   back(`/teacher/courses/${course.id}`, 'تم إنشاء الكورس، ضيف الحصص');
+}
+
+export async function createCourseAsAdminAction(formData) {
+  const me = await requireUser();
+  if (me.role !== 'admin') back('/admin', 'إنشاء الكورسات من لوحة الإدارة للإدارة بس', 'err');
+
+  const title = String(formData.get('title') || '').trim();
+  const description = String(formData.get('description') || '').trim();
+  const rawCategory = String(formData.get('category') || '');
+  const category = ['برمجة', 'علوم حاسب', 'تصميم', 'أعمال'].includes(rawCategory) ? rawCategory : 'برمجة';
+  const ownerId = Number(formData.get('teacherId') || 0);
+
+  if (title.length < 4) back('/admin', 'اكتب اسم كورس واضح', 'err');
+  if (title.length > 120) back('/admin', 'اسم الكورس طويل، خليه أقل من 120 حرف', 'err');
+  if (description.length > 600) back('/admin', 'الوصف طويل، خليه أقل من 600 حرف', 'err');
+
+  const owner = ownerId
+    ? await one(
+        `select id, name from users
+         where id = $1 and role = 'teacher' and coalesce(status, 'active') <> 'suspended'`,
+        [ownerId]
+      )
+    : null;
+  if (!owner) back('/admin', 'اختار المعلم اللي الكورس بتاعه', 'err');
+
+  const course = await one(
+    `insert into courses (title, slug, description, category, teacher_id)
+     values ($1, $2, $3, $4, $5) returning id`,
+    [title, slugify(title), description, category, owner.id]
+  );
+  revalidatePath('/admin');
+  back('/admin', `تم إنشاء الكورس على اسم ${owner.name}. ضيف الحصص من «تعديل / حذف».`);
 }
 
 export async function createUnitAction(formData) {
