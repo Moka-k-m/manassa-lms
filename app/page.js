@@ -56,7 +56,7 @@ export default async function HomePage() {
           <div className="grid grid-3" style={{ marginTop: 10 }}>
             {courses.slice(0, 3).map((course) => (
               <Link key={course.id} href={`/courses/${course.slug}`} className="card course-card">
-                <CourseCover title={course.title} category={course.category} tone={coverTone(course.slug)} compact />
+                <CourseCover title={course.title} category={course.category} tone={coverTone(course.slug)} compact showTitle={false} />
                 <div className="course-body">
                   <div className="course-title">{course.title}</div>
                   <div className="meta">
@@ -90,7 +90,6 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <p className="footer-note">كل الكورسات على المنصة مجانية.</p>
       </div>
     </>
   );

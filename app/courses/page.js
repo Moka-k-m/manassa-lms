@@ -100,7 +100,7 @@ export default async function CoursesPage({ searchParams }) {
               const status = statusOf(course);
               return (
                 <Link key={course.id} href={`/courses/${course.slug}`} className="card course-card">
-                  <CourseCover title={course.title} category={course.category} tone={coverTone(course.slug)} />
+                  <CourseCover title={course.title} category={course.category} tone={coverTone(course.slug)} showTitle={false} />
                   <div className="course-body">
                     <div className="row between">
                       <span className="small muted">{course.category}</span>

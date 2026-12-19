@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { currentUser } from '@/lib/auth';
 import { Avatar } from './ui';
 import { unreadCount } from '@/lib/notify';
+import Footer from './Footer';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -81,7 +82,9 @@ export default async function RootLayout({ children }) {
             </div>
           </aside>
 
-          <div className="main">{children}</div>
+          <div className="main">{children}
+            <Footer user={user} />
+          </div>
         </div>
       </body>
     </html>
