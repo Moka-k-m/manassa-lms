@@ -1,6 +1,5 @@
 import Link from 'next/link';
 
-
 export default function Footer({ user }) {
   return (
     <footer className="site-footer">
@@ -35,4 +34,5 @@ export default function Footer({ user }) {
         © {new Date().getFullYear()} فَهمان · الأرقام والتواريخ ميلادية
       </div>
     </footer>
-
+  );
+}
