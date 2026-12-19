@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { headers } from 'next/headers';
+import { headers, cookies } from 'next/headers';
 import crypto from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { q, one, tx } from '@/lib/db';
@@ -11,6 +11,7 @@ import {
   verifyPassword,
   setSession,
   clearSession,
+  readToken,
   requireUser,
 } from '@/lib/auth';
 import { gradeEssay, aiConfigured } from '@/lib/ai';
@@ -39,12 +40,19 @@ export async function signupAction(formData) {
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const password = String(formData.get('password') || '');
 
+  const signupKey = `signup:${await clientIp()}`;
+  if (await overLimit(signupKey, 5, 60)) back('/signup', 'محاولات تسجيل كتير من نفس المكان. استنى شوية وجرب تاني.', 'err');
+  await bumpLimit(signupKey);
+
   if (name.length < 3) back('/signup', 'اكتب اسمك كامل', 'err');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) back('/signup', 'البريد الإلكتروني غير صحيح', 'err');
   if (password.length < 8) back('/signup', 'كلمة السر لازم 8 حروف على الأقل', 'err');
 
   const exists = await one('select id from users where email = $1', [email]);
-  if (exists) back('/signup', 'البريد ده مسجل بالفعل، جرب تسجيل الدخول', 'err');
+  if (exists) {
+    // ما نأكدش وجود الحساب من عدمه: نفس الرسالة في الحالتين
+    back('/signup', 'مش قادرين نكمل التسجيل بالبيانات دي. جرّب تسجيل الدخول لو عندك حساب.', 'err');
+  }
 
   // Self signup always creates a student. Teachers are created by a teacher.
   const user = await one(
@@ -83,6 +91,25 @@ async function recordFailedAttempt(key) {
   );
 }
 
+// حد عام لأي عملية حساسة: بيرجع true لو اتعدى الحد في النافذة الزمنية
+async function overLimit(key, limit, windowMinutes) {
+  const row = await one('select count, window_start from login_throttle where key = $1', [key]);
+  if (!row) return false;
+  const age = Date.now() - new Date(row.window_start).getTime();
+  if (age > windowMinutes * 60 * 1000) return false;
+  return row.count >= limit;
+}
+
+async function bumpLimit(key) {
+  await q(
+    `insert into login_throttle (key, count, window_start) values ($1, 1, now())
+     on conflict (key) do update set
+       count = case when now() - login_throttle.window_start > interval '1 hour' then 1 else login_throttle.count + 1 end,
+       window_start = case when now() - login_throttle.window_start > interval '1 hour' then now() else login_throttle.window_start end`,
+    [key]
+  );
+}
+
 export async function loginAction(formData) {
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const password = String(formData.get('password') || '');
@@ -106,6 +133,42 @@ export async function loginAction(formData) {
   await setSession(user.id);
   if (user.role === 'admin') redirect('/admin');
   redirect(user.role === 'teacher' ? '/teacher' : '/dashboard');
+}
+
+export async function updateAccountAction(formData) {
+  const me = await requireUser();
+  const current = String(formData.get('currentPassword') || '');
+  const next = String(formData.get('newPassword') || '');
+  const confirm = String(formData.get('confirmPassword') || '');
+
+  // حد للمحاولات: الصفحة دي بتتحقق من كلمة السر الحالية، فمينفعش تبقى باب للتخمين
+  const key = `account:${me.id}`;
+  if (await overLimit(key, 10, 15)) {
+    back('/account', 'محاولات كتير. استنى ربع ساعة وجرب تاني.', 'err');
+  }
+  if (current.length > 200 || next.length > 200) {
+    back('/account', 'كلمة السر طويلة بشكل غير معقول', 'err');
+  }
+
+  const row = await one('select password_hash from users where id = $1', [me.id]);
+  if (!row || !verifyPassword(current, row.password_hash)) {
+    await bumpLimit(key);
+    back('/account', 'كلمة السر الحالية غلط', 'err');
+  }
+
+  if (!next || !confirm) back('/account', 'اكتب كلمة السر الجديدة وتأكيدها', 'err');
+  if (next.length < 8) back('/account', 'كلمة السر الجديدة لازم 8 حروف على الأقل', 'err');
+  if (next !== confirm) back('/account', 'كلمة السر الجديدة وتأكيدها مش زي بعض', 'err');
+  if (next === current) back('/account', 'كلمة السر الجديدة لازم تختلف عن القديمة', 'err');
+
+  await q('update users set password_hash = $1 where id = $2', [hashPassword(next), me.id]);
+  // أي جلسة تانية للحساب بتتلغي، والجلسة الحالية بتفضل شغالة
+  const store = await cookies();
+  const mine = readToken(store.get('manassa_session')?.value);
+  await q('delete from sessions where user_id = $1 and jti <> $2', [me.id, mine?.jti || '']);
+  await q('delete from login_throttle where key = $1', [key]);
+  revalidatePath('/account');
+  back('/account', 'تم تغيير كلمة السر. أي جهاز تاني كان داخل بحسابك اتسجل خروجه.');
 }
 
 export async function logoutAction() {
@@ -301,7 +364,8 @@ async function gradeAnswers({ unitId, kind, answers }) {
           total += result.score;
         } else {
           allOk = false;
-          aiNote = result.reason;
+          console.error('ai grading failed:', result.reason);
+          aiNote = 'التصحيح الآلي مش متاح دلوقتي، هيتراجع يدوي';
           break;
         }
       }
@@ -398,7 +462,11 @@ export async function submitAssessmentAction(formData) {
       const choice = formData.get(`q_${question.id}`);
       answers[String(question.id)] = { choice: choice === null ? null : Number(choice) };
     } else {
-      answers[String(question.id)] = { text: String(formData.get(`q_${question.id}`) || '').trim() };
+      const essayText = String(formData.get(`q_${question.id}`) || '').trim();
+      if (essayText.length > 5000) {
+        back(`/courses/${unit.slug}/units/${unitId}/${kind}`, 'الإجابة المقالية أطول من الحد المسموح (5000 حرف)', 'err');
+      }
+      answers[String(question.id)] = { text: essayText };
     }
   }
 
@@ -718,7 +786,7 @@ export async function createQuestionAction(formData) {
   const kind = String(formData.get('kind'));
   const qtype = String(formData.get('qtype'));
   const prompt = String(formData.get('prompt') || '').trim();
-  const points = Math.max(1, Number(formData.get('points') || 1));
+  const points = Math.min(100, Math.max(1, Number(formData.get('points') || 1)));
 
   if (prompt.length < 5) back(`/teacher/courses/${row.course_id}`, 'اكتب نص السؤال', 'err');
 
@@ -824,6 +892,10 @@ export async function createReportAction(formData) {
   const subjectLabel = String(formData.get('subjectLabel') || '').slice(0, 200);
   const reason = String(formData.get('reason') || '').trim();
   const details = String(formData.get('details') || '').trim().slice(0, 1000);
+
+  const reportKey = `report:${me.id}`;
+  if (await overLimit(reportKey, 5, 60)) back('/courses', 'بلاغات كتير في وقت قصير. استنى شوية.', 'err');
+  await bumpLimit(reportKey);
 
   if (reason.length < 3) back('/courses', 'اكتب سبب البلاغ', 'err');
 
@@ -997,6 +1069,10 @@ export async function joinByCodeAction(formData) {
   const from = String(formData.get('from') || '/courses');
   const stay = from.startsWith('/') && !from.startsWith('//') ? from : '/courses';
 
+  const inviteKey = `invite:${me.id}`;
+  if (await overLimit(inviteKey, 15, 60)) back(stay, 'محاولات كتير على أكواد الدعوة. استنى شوية وجرب تاني.', 'err');
+  await bumpLimit(inviteKey);
+
   if (!code) back(stay, 'اكتب كود الدعوة الأول', 'err');
 
   const row = await one(
@@ -1061,6 +1137,7 @@ export async function importStudentsAction(formData) {
 
   const unique = [...new Set(emails)];
   if (!unique.length) back(`/teacher/courses/${courseId}`, 'مفيش إيميلات صحيحة في الملف', 'err');
+  if (unique.length > 200) back(`/teacher/courses/${courseId}`, 'الحد الأقصى 200 إيميل في المرة', 'err');
 
   let enrolled = 0;
   const missing = [];

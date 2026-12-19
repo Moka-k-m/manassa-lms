@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { studentCourses, myRank } from '@/lib/data';
+import { updateAccountAction } from '../actions';
+import { Alert } from '../ui';
 import { Avatar, Pill } from '../ui';
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }) {
+  const query = await searchParams;
   const user = await requireUser();
   const courses = user.role === 'student' ? await studentCourses(user.id) : [];
   const approved = courses.filter((c) => c.status === 'approved');
@@ -18,6 +21,9 @@ export default async function AccountPage() {
         </div>
       </header>
       <div className="container stack">
+        {query?.error ? <Alert kind="err">{query.error}</Alert> : null}
+        {query?.ok ? <Alert kind="ok">{query.ok}</Alert> : null}
+
         <div className="card pad row between wrap">
           <div className="row">
             <Avatar name={user.name} />
@@ -62,6 +68,28 @@ export default async function AccountPage() {
             </p>
           </div>
         )}
+
+        <section className="card pad stack">
+          <h2 className="section-title">تغيير كلمة السر</h2>
+          <form action={updateAccountAction} className="stack">
+            <div className="field">
+              <label className="label" htmlFor="acc-current">كلمة السر الحالية</label>
+              <input id="acc-current" className="input" name="currentPassword" type="password" required autoComplete="current-password" />
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="acc-new">كلمة السر الجديدة (8 حروف على الأقل)</label>
+              <input id="acc-new" className="input" name="newPassword" type="password" required minLength={8} autoComplete="new-password" />
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="acc-confirm">تأكيد كلمة السر الجديدة</label>
+              <input id="acc-confirm" className="input" name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" />
+            </div>
+            <button className="btn btn-gold" type="submit">تغيير كلمة السر</button>
+            <p className="tiny muted" style={{ margin: 0 }}>
+              بعد التغيير، أي جهاز تاني كان داخل بحسابك هيتسجل خروجه تلقائي. الاسم والإيميل مش بيتغيروا من هنا.
+            </p>
+          </form>
+        </section>
 
         <form action="/logout" method="post">
           <button className="btn btn-ghost" type="submit">تسجيل الخروج</button>
