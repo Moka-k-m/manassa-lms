@@ -6,7 +6,7 @@ import {
   createUnitAction, createQuestionAction, setDeadlineAction, setDeadlineOverrideAction,
   generateInviteAction, revokeInviteAction, importStudentsAction,
   uploadBoardImageAction, deleteBoardImageAction, setUnitVideoAction,
-  updateCourseAction, deleteCourseAction, updateUnitAction,
+  updateCourseAction, deleteCourseAction, updateUnitAction, setUnitPreviewAction,
 } from '../../../actions';
 import { q } from '@/lib/db';
 import { MAX_IMAGE_BYTES, humanSize, videoEmbed } from '@/lib/media';
@@ -178,7 +178,21 @@ export default async function TeacherCoursePage({ params, searchParams }) {
                         <span>واجب حتى {due('assignment') ? fmtDateTime(due('assignment')) : 'بدون موعد'}</span>
                       </div>
                     </div>
-                    <Link href={`/courses/${course.slug}/units/${unit.id}`} className="gold small">معاينة ›</Link>
+                    <div className="row wrap" style={{ gap: 10 }}>
+                      <Link href={`/courses/${course.slug}/units/${unit.id}`} className="gold small">فتح الحصة ›</Link>
+                      <form action={setUnitPreviewAction}>
+                        <input type="hidden" name="unitId" value={unit.id} />
+                        <input type="hidden" name="preview" value={unit.preview_public ? '0' : '1'} />
+                        <button className="btn btn-ghost btn-sm" type="submit">
+                          {unit.preview_public ? 'إلغاء المعاينة العامة' : 'خليها معاينة عامة'}
+                        </button>
+                      </form>
+                      {unit.preview_public ? (
+                        <a href={`/preview/${course.slug}/${unit.id}`} target="_blank" rel="noreferrer" className="small muted">
+                          افتح المعاينة ↗
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
 
                   {(!unit.handout_url || !unit.board_note || !unit.video_url || !unit.summary) ? (

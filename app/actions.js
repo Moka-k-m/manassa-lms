@@ -229,6 +229,25 @@ export async function createCategoryAsAdminAction(formData) {
   back('/admin', `تمت إضافة تصنيف «${name}»`);
 }
 
+export async function setUnitPreviewAction(formData) {
+  const me = await requireUser();
+  const unitId = Number(formData.get('unitId'));
+  const next = String(formData.get('preview')) === '1';
+
+  const row = await one(
+    `select u.id, u.course_id, c.teacher_id, c.slug from units u join courses c on c.id = u.course_id where u.id = $1`,
+    [unitId]
+  );
+  if (!row) back('/teacher', 'الحصة غير موجودة', 'err');
+  const allowed = me.role === 'admin' || (me.role === 'teacher' && row.teacher_id === me.id);
+  if (!allowed) back('/teacher', 'مش مسموح', 'err');
+
+  await q('update units set preview_public = $1 where id = $2', [next, unitId]);
+  revalidatePath(`/teacher/courses/${row.course_id}`);
+  revalidatePath(`/courses/${row.slug}`);
+  back(`/teacher/courses/${row.course_id}`, next ? 'الحصة بقت متاحة كمعاينة عامة' : 'اتقفلت المعاينة العامة للحصة');
+}
+
 export async function logoutAction() {
   await clearSession();
   redirect('/');
